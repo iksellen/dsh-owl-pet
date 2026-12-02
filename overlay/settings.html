@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+<title>Сова — настройки</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px 18px 18px;
+    font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+    color: #22303c; background: #f7f9fb;
+    user-select: none;
+    overflow-y: auto;
+  }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p.hint { margin: 0 0 8px; color: #6b7c8d; font-size: 12px; }
+  section { background: #fff; border: 1px solid #e3e9f0; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+  h2 { font-size: 13px; margin: 0 0 10px; color: #3c4b5c; }
+  label { display: block; font-size: 12px; color: #55677a; margin-bottom: 4px; }
+  label.check { display: flex; align-items: center; gap: 8px; margin: 0; color: #22303c; }
+  label.check input { width: 16px; height: 16px; margin: 0; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row input[type="range"] { flex: 1; }
+  output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: #55677a; }
+
+  #hotkey {
+    width: 100%; padding: 8px 9px; font: inherit; text-align: center;
+    border: 1px solid #cfd9e3; border-radius: 6px; background: #fff;
+    cursor: pointer; letter-spacing: .3px;
+  }
+  #hotkey.recording { border-color: #2f6feb; background: #f2f7ff; color: #2f6feb; }
+  #hotkey:focus { outline: 2px solid #2f6feb; outline-offset: 1px; }
+
+  .swatches { display: flex; gap: 8px; margin-top: 10px; }
+  .swatch { width: 32px; height: 32px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; box-shadow: inset 0 0 0 1px #d6dee8; }
+  .swatch[aria-pressed="true"] { border-color: #2f6feb; }
+
+  #picker { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e1e8f0; }
+  #sv {
+    position: relative; width: 100%; height: 68px; border-radius: 8px; cursor: crosshair;
+    background:
+      linear-gradient(to top, #000, rgba(0,0,0,0)),
+      linear-gradient(to right, #fff, rgba(255,255,255,0));
+    box-shadow: inset 0 0 0 1px #d6dee8;
+    overflow: hidden;
+  }
+  #svHue { position: absolute; inset: 0; border-radius: 8px; }
+  #svLayer { position: absolute; inset: 0; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, rgba(255,255,255,0)); }
+  #svDot {
+    position: absolute; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45);
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  #hue {
+    width: 100%; margin-top: 10px; height: 18px; border-radius: 9px; appearance: none;
+    background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    box-shadow: inset 0 0 0 1px #d6dee8;
+  }
+  #hue::-webkit-slider-thumb {
+    appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; border: 2px solid #22303c; cursor: pointer;
+  }
+  .hexRow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  #hex {
+    width: 110px; padding: 6px 9px; font: 12px/1 "Consolas", monospace;
+    border: 1px solid #cfd9e3; border-radius: 6px; background: #fff; text-transform: uppercase;
+  }
+  #preview { width: 44px; height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px #d6dee8; }
+  .pickerHint { font-size: 11px; color: #8593a2; margin: 8px 0 0; }
+
+  footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: sticky; bottom: -18px;
+    margin: 10px -18px -18px; padding: 10px 18px;
+    background: #f7f9fb; border-top: 1px solid #e3e9f0;
+  }
+  footer .actions { display: flex; gap: 8px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 6px; cursor: pointer; border: 1px solid #cfd9e3; background: #fff; color: #22303c; }
+  button.primary { background: #2f6feb; border-color: #2f6feb; color: #fff; }
+  button:hover { filter: brightness(.97); }
+  .status { font-size: 12px; color: #2f7d4f; min-height: 16px; }
+  .warn { color: #a4610a; font-size: 12px; margin: 6px 0 0; }
+  .types { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-bottom: 10px; }
+  .grid2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grid2 input[type="time"], .grid2 input[type="number"] {
+    padding: 5px 7px; font: inherit; border: 1px solid #cfd9e3; border-radius: 6px; background: #fff; color: #22303c;
+  }
+  .grid2 input[type="number"] { width: 84px; }
+  #muteState { color: #a4610a; }
+  #unmute { padding: 4px 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+  <h1>Сова</h1>
+  <p class="hint">Настройки применяются сразу после сохранения. Окно можно закрыть — сова продолжит работать.</p>
+
+  <section>
+    <h2>Горячая клавиша</h2>
+    <input id="hotkey" type="text" readonly spellcheck="false" autocomplete="off" value="CommandOrControl+Alt+O">
+    <p class="pickerHint">Кликните по полю и нажмите комбинацию. Клик мимо поля или Escape — закончить.</p>
+    <p id="hotkeyWarn" class="warn" hidden>Эту комбинацию уже занимает другая программа: сова не получит её. Выберите другую.</p>
+  </section>
+
+  <section>
+    <h2>События и тишина</h2>
+    <div class="types">
+      <label class="check" for="typeApproval"><input id="typeApproval" type="checkbox"> Подтверждения</label>
+      <label class="check" for="typeJob"><input id="typeJob" type="checkbox"> Конец хода</label>
+      <label class="check" for="typeSchedule"><input id="typeSchedule" type="checkbox"> Напоминания</label>
+      <label class="check" for="typeGoal"><input id="typeGoal" type="checkbox"> Цели</label>
+    </div>
+    <label>Тихие часы (пусто — не действуют)</label>
+    <div class="grid2">
+      <span>с</span><input id="quietFrom" type="time">
+      <span>до</span><input id="quietTo" type="time">
+    </div>
+    <label for="minGap" style="margin-top:10px">Не чаще одного письма, секунд</label>
+    <div class="grid2">
+      <input id="minGap" type="number" min="0" max="3600" step="1">
+      <span id="muteState" class="pickerHint" style="margin:0"></span>
+      <button id="unmute" type="button" hidden>Снять тишину</button>
+    </div>
+    <p class="pickerHint">Тишина из меню сильнее: письма копятся в истории, но не всплывают. Будильник придёт даже в тишину.</p>
+  </section>
+
+  <section>
+    <h2>Интерфейс и движение</h2>
+    <label for="scale">Масштаб</label>
+    <div class="row">
+      <input id="scale" type="range" min="0.8" max="1.6" step="0.05">
+      <output id="scaleValue">1.00×</output>
+    </div>
+    <label for="smoothing" style="margin-top:10px">Сглаживание перетаскивания</label>
+    <div class="row">
+      <input id="smoothing" type="range" min="0.1" max="1" step="0.05">
+      <output id="smoothingValue">0.45</output>
+    </div>
+    <label class="check" for="flutter" style="margin-top:10px"><input id="flutter" type="checkbox"> Взмахивать крыльями при письме</label>
+    <p class="pickerHint">Конверт появляется в клюве только на время письма. Уханье включает звук.</p>
+  </section>
+
+  <section>
+    <h2>Звук</h2>
+    <label class="check" for="sound"><input id="sound" type="checkbox"> Звук уведомлений</label>
+    <label for="volume" style="margin-top:8px">Громкость</label>
+    <div class="row">
+      <input id="volume" type="range" min="0" max="1" step="0.05">
+      <output id="volumeValue">60%</output>
+    </div>
+    <p class="pickerHint">У каждого типа письма свой сигнал. Тихие часы выключают звук вместе с письмом.</p>
+  </section>
+
+  <section>
+    <h2>Цвет совы</h2>
+    <div class="swatches" id="swatches"></div>
+
+    <div id="picker">
+      <div id="sv">
+        <div id="svHue"></div>
+        <div id="svLayer"></div>
+        <div id="svDot"></div>
+      </div>
+      <input id="hue" type="range" min="0" max="360" step="1" value="210">
+      <div class="hexRow">
+        <div id="preview"></div>
+        <label for="hex" style="margin:0">HEX</label>
+        <input id="hex" type="text" spellcheck="false">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Запуск</h2>
+    <label class="check" for="startWithDsh"><input id="startWithDsh" type="checkbox"> Запускать сову вместе с DSH</label>
+    <p class="pickerHint">Выключено — сова не открывается при старте DSH, но приходит с первым письмом.</p>
+  </section>
+
+  <footer>
+    <div class="status" id="status"></div>
+    <div class="actions">
+      <button id="cancel">Отмена</button>
+      <button id="save" class="primary">Сохранить</button>
+    </div>
+  </footer>
+
+<script>
+  /**
+   * Окно настроек. Держит черновик настроек и отправляет его целиком по «Сохранить»:
+   * главный процесс — единственный, кто пишет файл, регистрирует клавишу и рассылает
+   * новое состояние питомцу.
+   *
+   * Запись комбинации: клик по полю просит главный процесс снять глобальную клавишу
+   * (иначе система съедает нажатие), а само нажатие приходит из before-input-event
+   * и возвращается сюда событием settings:captured. Здесь клавиатура не слушается.
+   */
+  const PRESETS = [
+    { name: 'белая', color: '#f4f7fa', shade: '#d8e2ec' },
+    { name: 'серая', color: '#dfe3e8', shade: '#c3cad2' },
+    { name: 'кремовая', color: '#f7ecd8', shade: '#e6d3b3' },
+    { name: 'голубая', color: '#e3eefb', shade: '#c3daf2' },
+    { name: 'полярная ночь', color: '#cdd7e3', shade: '#9fb0c4' },
+  ];
+
+  const hotkeyEl = document.getElementById('hotkey');
+  const scaleEl = document.getElementById('scale');
+  const scaleValueEl = document.getElementById('scaleValue');
+  const smoothingEl = document.getElementById('smoothing');
+  const smoothingValueEl = document.getElementById('smoothingValue');
+  const flutterEl = document.getElementById('flutter');
+  const startWithDshEl = document.getElementById('startWithDsh');
+  const soundEl = document.getElementById('sound');
+  const volumeEl = document.getElementById('volume');
+  const volumeValueEl = document.getElementById('volumeValue');
+  const swatchesEl = document.getElementById('swatches');
+  const svEl = document.getElementById('sv');
+  const svHueEl = document.getElementById('svHue');
+  const svDot = document.getElementById('svDot');
+  const hueEl = document.getElementById('hue');
+  const hexEl = document.getElementById('hex');
+  const previewEl = document.getElementById('preview');
+  const statusEl = document.getElementById('status');
+  const hotkeyWarnEl = document.getElementById('hotkeyWarn');
+  const typeApprovalEl = document.getElementById('typeApproval');
+  const typeJobEl = document.getElementById('typeJob');
+  const typeScheduleEl = document.getElementById('typeSchedule');
+  const typeGoalEl = document.getElementById('typeGoal');
+  const quietFromEl = document.getElementById('quietFrom');
+  const quietToEl = document.getElementById('quietTo');
+  const minGapEl = document.getElementById('minGap');
+  const muteStateEl = document.getElementById('muteState');
+  const unmuteEl = document.getElementById('unmute');
+
+  let current = {
+    hotkey: 'CommandOrControl+Alt+O', scale: 1, smoothing: 0.45,
+    owlColor: PRESETS[0].color, owlShade: PRESETS[0].shade,
+    sound: true, volume: 0.6, flutter: true, startWithDsh: true,
+    types: { approval: true, job: true, schedule: true, goal: true },
+    quietHours: { from: '', to: '' },
+    minGapMs: 10000,
+    muteUntil: 0,
+    hotkeyRegistered: true,
+  };
+  let recording = false;
+  let hsv = { h: 210, s: 0.06, v: 0.98 };
+
+  // --- color helpers -------------------------------------------------------
+  function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return { h, s: max === 0 ? 0 : d / max, v: max };
+  }
+  function hsvToRgb(h, s, v) {
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
+  }
+  function shadeOf(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return '#d8e2ec';
+    const base = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    const darker = hsvToRgb(base.h, Math.min(1, base.s * 1.15), Math.max(0.25, base.v * 0.86));
+    return rgbToHex(darker.r, darker.g, darker.b);
+  }
+
+  // --- color picker --------------------------------------------------------
+  function paintPicker() {
+    const hueRgb = hsvToRgb(hsv.h, 1, 1);
+    svHueEl.style.background = rgbToHex(hueRgb.r, hueRgb.g, hueRgb.b);
+    svDot.style.left = (hsv.s * 100) + '%';
+    svDot.style.top = ((1 - hsv.v) * 100) + '%';
+    const rgb = hsvToRgb(hsv.h, hsv.s, hsv.v);
+    const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+    hexEl.value = hex.toUpperCase();
+    previewEl.style.background = hex;
+    hueEl.value = String(Math.round(hsv.h));
+  }
+
+  function setColor(hex, keepHsv) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return;
+    current.owlColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+    current.owlShade = shadeOf(current.owlColor);
+    if (!keepHsv) hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    paintPicker();
+    syncSwatches();
+  }
+
+  let dragging = false;
+  function pickFromEvent(event) {
+    const rect = svEl.getBoundingClientRect();
+    hsv.s = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    hsv.v = clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1);
+    const rgb = hsvToRgb(hsv.h, hsv.s, hsv.v);
+    current.owlColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+    current.owlShade = shadeOf(current.owlColor);
+    paintPicker();
+    syncSwatches();
+  }
+  svEl.addEventListener('pointerdown', (e) => { dragging = true; svEl.setPointerCapture(e.pointerId); pickFromEvent(e); });
+  svEl.addEventListener('pointermove', (e) => { if (dragging) pickFromEvent(e); });
+  svEl.addEventListener('pointerup', () => { dragging = false; });
+  svEl.addEventListener('pointercancel', () => { dragging = false; });
+  hueEl.addEventListener('input', () => {
+    hsv.h = Number(hueEl.value);
+    const rgb = hsvToRgb(hsv.h, hsv.s, hsv.v);
+    current.owlColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+    current.owlShade = shadeOf(current.owlColor);
+    paintPicker();
+    syncSwatches();
+  });
+  hexEl.addEventListener('change', () => {
+    const rgb = hexToRgb(hexEl.value);
+    if (rgb) setColor(rgbToHex(rgb.r, rgb.g, rgb.b));
+    else paintPicker();
+  });
+
+  // --- hotkey capture ------------------------------------------------------
+  // Саму комбинацию ловит главный процесс (before-input-event): страница только
+  // просит начать запись и показывает то, что он прислал.
+  function startRecording() {
+    if (recording) return;
+    recording = true;
+    hotkeyEl.classList.add('recording');
+    hotkeyEl.value = 'Нажмите комбинацию…';
+    // Глобальная клавиша снимается с регистрации, иначе система съедает нажатие.
+    window.owlSettings.recordStart();
+  }
+  function stopRecording() {
+    if (!recording) return;
+    recording = false;
+    hotkeyEl.classList.remove('recording');
+    hotkeyEl.value = current.hotkey;
+    window.owlSettings.recordStop();
+  }
+
+  hotkeyEl.addEventListener('click', (event) => { event.preventDefault(); startRecording(); });
+  hotkeyEl.addEventListener('focus', () => startRecording());
+
+  // Комбинацию ловит главный процесс (before-input-event) и присылает результат.
+  window.owlSettings.onCaptured((accelerator) => {
+    recording = false;
+    hotkeyEl.classList.remove('recording');
+    current.hotkey = accelerator;
+    hotkeyEl.value = accelerator;
+    hotkeyEl.blur();
+  });
+  window.owlSettings.onCancelRecord(() => {
+    recording = false;
+    hotkeyEl.classList.remove('recording');
+    hotkeyEl.value = current.hotkey;
+    hotkeyEl.blur();
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (recording && event.target !== hotkeyEl) stopRecording();
+  });
+
+  // --- rest ---------------------------------------------------------------
+  function syncSwatches() {
+    for (const button of swatchesEl.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.color.toLowerCase() === current.owlColor.toLowerCase()));
+    }
+  }
+
+  function renderMute() {
+    const until = Number(current.muteUntil) || 0;
+    const left = until - Date.now();
+    if (left > 0) {
+      const time = new Date(until).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      muteStateEl.textContent = 'Тишина до ' + time;
+      unmuteEl.hidden = false;
+    } else {
+      muteStateEl.textContent = '';
+      unmuteEl.hidden = true;
+    }
+  }
+
+  function sync() {
+    hotkeyEl.value = current.hotkey;
+    hotkeyWarnEl.hidden = current.hotkeyRegistered !== false;
+    scaleEl.value = String(current.scale);
+    scaleValueEl.textContent = Number(current.scale).toFixed(2) + '×';
+    smoothingEl.value = String(current.smoothing);
+    smoothingValueEl.textContent = Number(current.smoothing).toFixed(2);
+    soundEl.checked = current.sound !== false;
+    flutterEl.checked = current.flutter !== false;
+    startWithDshEl.checked = current.startWithDsh !== false;
+    const types = current.types || {};
+    typeApprovalEl.checked = types.approval !== false;
+    typeJobEl.checked = types.job !== false;
+    typeScheduleEl.checked = types.schedule !== false;
+    typeGoalEl.checked = types.goal !== false;
+    const quiet = current.quietHours || {};
+    quietFromEl.value = quiet.from || '';
+    quietToEl.value = quiet.to || '';
+    minGapEl.value = String(Math.round((Number(current.minGapMs) || 0) / 1000));
+    renderMute();
+    const volume = Math.min(1, Math.max(0, Number(current.volume)));
+    volumeEl.value = String(Number.isFinite(volume) ? volume : 0.6);
+    volumeValueEl.textContent = Math.round((Number.isFinite(volume) ? volume : 0.6) * 100) + '%';
+    const rgb = hexToRgb(current.owlColor) || { r: 244, g: 247, b: 250 };
+    hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    paintPicker();
+    syncSwatches();
+  }
+
+  function buildSwatches() {
+    for (const preset of PRESETS) {
+      const button = document.createElement('button');
+      button.className = 'swatch';
+      button.type = 'button';
+      button.title = preset.name;
+      button.dataset.color = preset.color;
+      button.style.background = preset.color;
+      button.setAttribute('aria-label', preset.name);
+      button.addEventListener('click', () => {
+        current.owlColor = preset.color;
+        current.owlShade = preset.shade;
+        sync();
+      });
+      swatchesEl.appendChild(button);
+    }
+  }
+
+  scaleEl.addEventListener('input', () => {
+    current.scale = Number(scaleEl.value);
+    scaleValueEl.textContent = current.scale.toFixed(2) + '×';
+  });
+
+  smoothingEl.addEventListener('input', () => {
+    current.smoothing = Number(smoothingEl.value);
+    smoothingValueEl.textContent = current.smoothing.toFixed(2);
+  });
+
+  soundEl.addEventListener('change', () => {
+    current.sound = soundEl.checked;
+  });
+
+  flutterEl.addEventListener('change', () => {
+    current.flutter = flutterEl.checked;
+  });
+
+  startWithDshEl.addEventListener('change', () => {
+    current.startWithDsh = startWithDshEl.checked;
+  });
+
+  for (const [element, key] of [
+    [typeApprovalEl, 'approval'],
+    [typeJobEl, 'job'],
+    [typeScheduleEl, 'schedule'],
+    [typeGoalEl, 'goal'],
+  ]) {
+    element.addEventListener('change', () => {
+      current.types = { ...(current.types || {}), [key]: element.checked };
+    });
+  }
+
+  const readQuiet = () => {
+    current.quietHours = { from: quietFromEl.value || '', to: quietToEl.value || '' };
+  };
+  quietFromEl.addEventListener('change', readQuiet);
+  quietToEl.addEventListener('change', readQuiet);
+
+  minGapEl.addEventListener('change', () => {
+    const seconds = Math.max(0, Math.min(3600, Number(minGapEl.value) || 0));
+    current.minGapMs = Math.round(seconds * 1000);
+  });
+
+  unmuteEl.addEventListener('click', async () => {
+    current.muteUntil = 0;
+    const saved = await window.owlSettings.save(current);
+    current = { ...current, ...saved };
+    sync();
+    statusEl.textContent = 'Тишина снята.';
+    setTimeout(() => { statusEl.textContent = ''; }, 2500);
+  });
+
+  volumeEl.addEventListener('input', () => {
+    current.volume = Number(volumeEl.value);
+    volumeValueEl.textContent = Math.round(current.volume * 100) + '%';
+  });
+
+  document.getElementById('save').addEventListener('click', async () => {
+    const saved = await window.owlSettings.save(current);
+    current = { ...current, ...saved };
+    sync();
+    statusEl.textContent = 'Сохранено.';
+    setTimeout(() => { statusEl.textContent = ''; }, 2500);
+  });
+  document.getElementById('cancel').addEventListener('click', () => window.owlSettings.close());
+
+  buildSwatches();
+  window.owlSettings.get().then((state) => {
+    if (state) current = { ...current, ...state };
+    sync();
+  });
+  window.owlSettings.onState((state) => { current = { ...current, ...state }; sync(); });
+</script>
+</body>
+</html>

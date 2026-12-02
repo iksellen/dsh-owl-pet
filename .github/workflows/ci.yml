@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Project checks (syntax, JSON, BOM, package list)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1
+
+      - name: Notification contract without Electron
+        run: node tests/host-notifications.js
+
+      - name: npm package contents
+        run: node tests/package-files.js

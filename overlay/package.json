@@ -1,0 +1,7 @@
+{
+  "name": "owl-overlay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Always-on-top overlay window for the DSH owl pet",
+  "main": "main.js"
+}

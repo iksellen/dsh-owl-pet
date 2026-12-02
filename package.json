@@ -1,0 +1,60 @@
+{
+  "name": "dsh-pet-owl",
+  "version": "0.2.0",
+  "description": "Полярная сова — питомец DeepSeek Harness: приносит уведомления поверх всех окон",
+  "type": "module",
+  "license": "MIT",
+  "author": "iksellen",
+  "os": [
+    "win32"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iksellen/dsh-owl-pet.git"
+  },
+  "homepage": "https://github.com/iksellen/dsh-owl-pet",
+  "bugs": {
+    "url": "https://github.com/iksellen/dsh-owl-pet/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "pet",
+    "notifications",
+    "owl"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "overlay",
+    "locale",
+    "docs/DETAIL.md",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "owl.ps1",
+    "demo.ps1",
+    "setup-electron.ps1",
+    "assets/screens"
+  ],
+  "scripts": {
+    "test": "node tests/host-notifications.js",
+    "test:package": "node tests/package-files.js",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1"
+  },
+  "engines": {
+    "dsh": ">=0.2.0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Сова">
+  <rect width="64" height="64" rx="12" fill="#F4F7FA"/>
+  <path d="M20 16 L16 8 L26 13 Z" fill="#F4F7FA" stroke="#2A3542" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M44 16 L48 8 L38 13 Z" fill="#F4F7FA" stroke="#2A3542" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M32 12 C43 12 48 22 48 32 C48 42 41 48 32 48 C23 48 16 42 16 32 C16 22 21 12 32 12 Z" fill="#F4F7FA" stroke="#2A3542" stroke-width="2.5"/>
+  <ellipse cx="25" cy="27" rx="8" ry="7.5" fill="#fff" stroke="#2A3542" stroke-width="1.8"/>
+  <ellipse cx="39" cy="27" rx="8" ry="7.5" fill="#fff" stroke="#2A3542" stroke-width="1.8"/>
+  <circle cx="25" cy="27" r="4" fill="#F2B705"/>
+  <circle cx="39" cy="27" r="4" fill="#F2B705"/>
+  <circle cx="25" cy="27" r="2" fill="#2A3542"/>
+  <circle cx="39" cy="27" r="2" fill="#2A3542"/>
+  <path d="M32 31 L36 38 L32 41 L28 38 Z" fill="#C9A227" stroke="#2A3542" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="22" y="42" width="20" height="14" rx="2" fill="#FFF6E5" stroke="#2A3542" stroke-width="1.8"/>
+  <path d="M22 44 L32 51 L42 44" fill="none" stroke="#2A3542" stroke-width="1.8"/>
+</svg>

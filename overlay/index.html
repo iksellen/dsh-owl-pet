@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+<title>Сова</title>
+<style>
+  :root {
+    --ink: #1f2933;
+    --snow: #f4f7fa;
+    --shade: #d8e2ec;
+    --beak: #3a4653;
+    --eye: #f2b705;
+    --paper: #fff6e5;
+    --letter-approval: #efc14f;
+    --letter-job: #88bf80;
+    --letter-error: #dd6a52;
+    --letter-schedule: #7aa7d9;
+    --letter-alarm: #d9482f;
+    --letter-info: var(--paper);
+    --alarm: #d9482f;
+    --scale: 1;
+    --owl: 64px;
+    --owl-px: 100px;
+    --ease: cubic-bezier(.22,.9,.3,1);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: transparent;
+    font: 13px/1.35 "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Сова рисуется в боксе 200x200 и уменьшается трансформом: растр всегда
+     крупнее отображаемого размера, поэтому на 96 px нет «мыла». */
+
+  /* Цвет конверта — тип письма; форма печати дублирует его, чтобы статус
+     читался без цвета. */
+  body { --letter: var(--letter-info); }
+  body[data-kind="approval"] { --letter: var(--letter-approval); }
+  body[data-kind="job"] { --letter: var(--letter-job); }
+  body[data-kind="job-error"] { --letter: var(--letter-error); }
+  body[data-kind="schedule"] { --letter: var(--letter-schedule); }
+  body[data-kind="alarm"] { --letter: var(--letter-alarm); }
+
+  #owl {
+    position: absolute; right: 10px; bottom: 10px;
+    width: var(--owl-px);
+    height: var(--owl-px);
+    cursor: pointer;
+    transition: width .6s var(--ease), height .6s var(--ease);
+  }
+  /* Обводка чуть плотнее: на 100–112 px тонкая линия читается как «мыло». */
+  #owl svg [stroke] { stroke-width: 4.6; }
+  #owl svg { display: block; width: 100%; height: 100%; }
+  /* Печать на конверте: белый кружок и штриховая иконка статуса. */
+  #letter .seal { display: none; }
+  body[data-kind] #letter .seal { display: inline; }
+  body[data-kind="info"] #letter .seal { display: none; }
+  #letter .glyph { display: none; }
+  body[data-kind="approval"] #letter .glyph-approval,
+  body[data-kind="job"] #letter .glyph-job,
+  body[data-kind="job-error"] #letter .glyph-error,
+  body[data-kind="schedule"] #letter .glyph-schedule,
+  body[data-kind="alarm"] #letter .glyph-alarm { display: inline; }
+  #letter .glyph [stroke] { stroke-width: 2.4; }
+  #letter .seal > circle[stroke] { stroke-width: 2.4; }
+  #owl svg .feather [stroke] { stroke-width: 2.8; }
+
+  /* Конверт — только на время письма: в mini и history сова ждёт без него. */
+  #letter {
+    opacity: 0;
+    transform: translateY(-12px);
+    transition: opacity .18s ease-out, transform .3s var(--ease);
+  }
+  body[data-mode="expanded"][data-letter="1"] #letter { opacity: 1; transform: translateY(0); }
+  body[data-mode="mini"] #letter,
+  body[data-mode="history"] #letter { visibility: hidden; }
+  body[data-mode="expanded"][data-letter="1"] #letter { visibility: visible; }
+
+  /* Взмах: крылья поворачиваются вокруг плеча, конверт падает в клюв. */
+  .wing { transform-box: view-box; }
+  .wing-left { transform-origin: 52px 104px; }
+  .wing-right { transform-origin: 148px 104px; }
+  @keyframes flap-left {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(18deg); }
+    40% { transform: rotate(-5deg); }
+    60% { transform: rotate(16deg); }
+    80% { transform: rotate(-2deg); }
+  }
+  @keyframes flap-right {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-18deg); }
+    40% { transform: rotate(5deg); }
+    60% { transform: rotate(-16deg); }
+    80% { transform: rotate(2deg); }
+  }
+  @keyframes letter-drop {
+    0% { opacity: 0; transform: translateY(-18px) scale(.92); }
+    60% { opacity: 1; transform: translateY(3px) scale(1.02); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  body.deliver .wing-left { animation: flap-left 1.4s ease-in-out; }
+  body.deliver .wing-right { animation: flap-right 1.4s ease-in-out; }
+  body.deliver #letter { animation: letter-drop .55s var(--ease) both; }
+  #owl.dragging { cursor: grabbing; }
+  #owl:hover svg { filter: drop-shadow(0 2px 6px rgba(42,53,66,.25)); }
+
+  #bubble {
+    position: absolute; right: calc(96px * var(--scale) + 22px); bottom: 86px;
+    max-width: 260px;
+    background: #fff; border: 1px solid var(--shade);
+    border-radius: 10px; padding: 8px 10px;
+    box-shadow: 0 6px 18px rgba(42,53,66,.14);
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .25s ease-out, transform .25s ease-out;
+    pointer-events: none;
+  }
+  #bubble::after {
+    content: ""; position: absolute; right: -6px; bottom: 14px;
+    width: 10px; height: 10px; background: #fff;
+    border-right: 1px solid var(--shade); border-bottom: 1px solid var(--shade);
+    transform: rotate(-45deg);
+  }
+  body[data-mode="expanded"] #bubble { opacity: 1; transform: translateY(0); }
+
+  /* Сова прижата к левому краю: зеркалим сцену, чтобы панель и облачко
+     раскрывались вправо, а не уезжали за экран. */
+  body[data-side="left"] #owl { left: 10px; right: auto; }
+  body[data-side="left"] #panel { inset: 10px 10px 10px calc(96px * var(--scale) + 20px); }
+  body[data-side="left"] #bubble {
+    left: calc(96px * var(--scale) + 22px); right: auto;
+  }
+  body[data-side="left"] #bubble::after {
+    left: -6px; right: auto; transform: rotate(135deg);
+  }
+  #title { font-weight: 600; font-size: 13px; margin: 0 0 2px; }
+  #body { margin: 0; font-size: 12px; color: #46566a; word-break: break-word; }
+  #context { margin: 4px 0 0; font-size: 10px; color: #8a97a6; line-height: 1.25; }
+  #context:empty { display: none; }
+  #body code, .row-body code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; background: #f1f4f8; padding: 0 3px; border-radius: 3px; }
+
+  #panel {
+    position: absolute; inset: 10px calc(96px * var(--scale) + 20px) 10px 10px;
+    display: flex; flex-direction: column;
+    background: #fff; border: 1px solid var(--shade);
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(42,53,66,.16);
+    overflow: hidden;
+    opacity: 0; transform: translateY(8px) scale(.98);
+    transform-origin: 100% 100%;
+    transition: opacity .32s var(--ease), transform .32s var(--ease);
+    pointer-events: none;
+  }
+  body[data-mode="history"] #panel { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  #panel header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; border-bottom: 1px solid var(--shade);
+    font-weight: 600; font-size: 12px; color: #46566a;
+  }
+  #collapse {
+    border: 0; background: transparent; color: #7a8899; cursor: pointer;
+    font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px;
+  }
+  #collapse:hover { background: #eef2f7; color: var(--ink); }
+
+  #list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; flex: 1; }
+  #list li {
+    display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px;
+    padding: 8px 10px; border-bottom: 1px solid #f0f4f8; cursor: pointer;
+  }
+  #list li > div { min-width: 0; }
+  #list li:last-child { border-bottom: 0; }
+  #list li:hover { background: #f7fafc; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--letter-info); box-shadow: inset 0 0 0 1px var(--shade); }
+  .dot.approval { background: var(--letter-approval); }
+  .dot.job { background: var(--letter-job); }
+  .dot.job-error { background: var(--letter-error); }
+  .dot.alarm { background: var(--letter-alarm); }
+  .dot.schedule { background: var(--letter-schedule); }
+  .row-title { font-weight: 600; font-size: 12px; margin: 0; }
+  .row-body { font-size: 11px; color: #5b6b7d; margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-context { font-size: 10px; color: #8a97a6; margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-time { font-size: 11px; color: #8a97a6; }
+  #empty { padding: 16px; color: #8a97a6; font-size: 12px; }
+
+  .breathe { animation: breathe 7s ease-in-out infinite; transform-origin: 50% 85%; }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+  .lids { animation: blink 6s infinite; transform-origin: center; }
+  @keyframes blink { 0%,96%,100% { transform: scaleY(0); } 97.5% { transform: scaleY(1); } }
+  @keyframes sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  #owl.alarm svg { animation: sway 2s ease-in-out infinite; }
+
+  /* В уменьшенном состоянии сова спит: не моргает и не «дышит». */
+  body[data-mode="mini"] .lids { animation: none; transform: scaleY(0); }
+  body[data-mode="mini"] .breathe { animation: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #owl, #bubble, #panel, #letter { transition: none; }
+    .breathe, .lids, #owl.alarm svg, body.deliver .wing-left, body.deliver .wing-right, body.deliver #letter { animation: none; }
+  }
+</style>
+</head>
+<body data-mode="mini">
+  <div id="panel" role="dialog" aria-label="История сообщений">
+    <header>
+      <span>История</span>
+      <button id="collapse" title="Свернуть" aria-label="Свернуть">&minus;</button>
+    </header>
+    <ul id="list"></ul>
+    <div id="empty" hidden>Пока пусто. Сова принесёт первое письмо.</div>
+  </div>
+
+  <div id="bubble" role="status" aria-live="polite">
+    <p id="title"></p>
+    <p id="body"></p>
+    <p id="context"></p>
+  </div>
+
+  <div id="owl" title="Сова — правый клик: меню">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <g class="breathe">
+        <!-- Старое яйцевидное тело; от новой версии — только маленькие
+             треугольные уши, вписанные в тот же контур. -->
+        <path d="M74 46 L64 30 L86 40 C96 36 104 36 114 40 L136 30 L126 46 C144 58 156 80 156 108 C156 142 132 164 100 164 C68 164 44 142 44 108 C44 80 56 58 74 46 Z"
+              fill="var(--snow)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+        <g fill="var(--shade)">
+          <ellipse cx="84" cy="120" rx="5" ry="3"/><ellipse cx="100" cy="128" rx="6" ry="3.5"/>
+          <ellipse cx="116" cy="120" rx="5" ry="3"/><ellipse cx="92" cy="140" rx="5" ry="3"/>
+          <ellipse cx="110" cy="142" rx="5" ry="3"/>
+        </g>
+
+        <g class="wing wing-left">
+          <path d="M40 98 C25 116 25 146 40 167 C46 146 46 122 52 104 Z" fill="var(--shade)" stroke="var(--ink)" stroke-width="4"/>
+        </g>
+        <g class="wing wing-right">
+          <path d="M160 98 C175 116 175 146 160 167 C154 146 154 122 148 104 Z" fill="var(--shade)" stroke="var(--ink)" stroke-width="4"/>
+        </g>
+
+        <!-- Старые крупные круглые глаза. -->
+        <ellipse cx="82" cy="82" rx="22" ry="20" fill="#fff" stroke="var(--ink)" stroke-width="3"/>
+        <ellipse cx="118" cy="82" rx="22" ry="20" fill="#fff" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="82" cy="82" r="11" fill="var(--eye)"/>
+        <circle cx="118" cy="82" r="11" fill="var(--eye)"/>
+        <circle cx="82" cy="82" r="5.5" fill="var(--ink)"/>
+        <circle cx="118" cy="82" r="5.5" fill="var(--ink)"/>
+        <circle cx="84" cy="79" r="2" fill="#fff"/>
+        <circle cx="120" cy="79" r="2" fill="#fff"/>
+        <g class="lids" fill="var(--snow)">
+          <ellipse cx="82" cy="74" rx="22" ry="17"/><ellipse cx="118" cy="74" rx="22" ry="17"/>
+        </g>
+
+        <!-- Конверт в клюве: виден только пока показывается письмо. -->
+        <g id="letter">
+          <rect x="68" y="102" width="64" height="42" rx="4" fill="var(--letter)" stroke="var(--ink)" stroke-width="3"/>
+          <path d="M68 106 L100 126 L132 106" fill="none" stroke="var(--ink)" stroke-width="3"/>
+          <g transform="translate(-3,-16)">
+            <g class="seal">
+              <circle cx="124" cy="130" r="9.5" fill="#fff" stroke="var(--ink)"/>
+              <g class="glyph glyph-approval" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M121.2 128.1 C121.2 126.2 123.1 125.2 124.7 126.0 C126.3 126.8 126.2 129.1 124.5 129.9 C123.9 130.2 123.7 130.7 123.7 131.3"/>
+                <circle cx="123.7" cy="134.6" r="1.1" fill="var(--ink)" stroke="none"/>
+              </g>
+              <g class="glyph glyph-job" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M120.3 130.9 L123.2 133.8 L127.8 128.2"/>
+              </g>
+              <g class="glyph glyph-error" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M124 126.2 L124 131.5"/>
+                <circle cx="124" cy="134.8" r="1.1" fill="var(--ink)" stroke="none"/>
+              </g>
+              <g class="glyph glyph-schedule" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="124" cy="130.8" r="4.6"/>
+                <path d="M124 128.2 L124 130.8 L126.2 132.1"/>
+              </g>
+              <g class="glyph glyph-alarm" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M120.4 132.4 C120.7 128.6 122.1 126.4 124 126.4 C125.9 126.4 127.3 128.6 127.6 132.4 L128.6 133.4 L119.4 133.4 Z"/>
+                <circle cx="124" cy="135" r="1.1" fill="var(--ink)" stroke="none"/>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- Старый клюв-ромб поверх конверта: сова держит его. -->
+        <path d="M100 88 L110 104 L100 112 L90 104 Z" fill="var(--beak)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+
+        <g stroke="var(--ink)" stroke-width="4" stroke-linecap="round" fill="none">
+          <path d="M90 164 L86 176 M86 176 L78 180 M86 176 L86 181 M86 176 L94 179"/>
+          <path d="M110 164 L114 176 M114 176 L106 179 M114 176 L114 181 M114 176 L122 180"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+<script>
+  /**
+   * Окно питомца. Состояние живёт в главном процессе (режим, текущее письмо,
+   * история, настройки) и приходит сюда одним снимком owl:state; страница только
+   * рисует его. Обратно уходят три сигнала: клик по сове, клик по строке истории
+   * и «наведение» для click-through.
+   */
+  const owlEl = document.getElementById('owl');
+  const titleEl = document.getElementById('title');
+  const bodyEl = document.getElementById('body');
+  const contextEl = document.getElementById('context');
+  const listEl = document.getElementById('list');
+  const emptyEl = document.getElementById('empty');
+  const collapseEl = document.getElementById('collapse');
+
+  const ICONS = {
+    approval: 'Нужно твоё решение',
+    job: 'Готово',
+    'job-error': 'Не получилось',
+    schedule: 'Напоминание',
+    alarm: 'Подъём',
+  };
+
+  let currentMode = 'mini';
+  let currentItem = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+  function rich(text) {
+    return esc(text || '').replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function timeOf(ts) {
+    const d = new Date(ts || Date.now());
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function contextOf(item) {
+    if (!item) return '';
+    return [item.project, item.sessionName].filter(Boolean).join(' · ');
+  }
+
+  function renderList(history) {
+    listEl.textContent = '';
+    if (!history || !history.length) { emptyEl.hidden = false; return; }
+    emptyEl.hidden = true;
+    for (const item of history) {
+      const li = document.createElement('li');
+      li.dataset.id = item.id;
+      const context = contextOf(item);
+      li.innerHTML =
+        '<span class="dot ' + esc(item.kind) + '"></span>' +
+        '<div><p class="row-title">' + esc(item.title || ICONS[item.kind] || 'Сова') + '</p>' +
+        '<p class="row-body">' + rich(item.body) + '</p>' +
+        (context ? '<p class="row-context" title="' + esc(context) + '">' + esc(context) + '</p>' : '') +
+        '</div>' +
+        '<span class="row-time">' + timeOf(item.at) + '</span>';
+      li.addEventListener('click', () => window.owl.row(item.id));
+      listEl.appendChild(li);
+    }
+  }
+
+  const BASE = { mini: 64, expanded: 100, history: 112 };
+
+  function applySettings(settings, mode) {
+    if (!settings) return;
+    const root = document.documentElement.style;
+    const scale = Number(settings.scale) || 1;
+    root.setProperty('--scale', String(scale));
+    root.setProperty('--snow', settings.owlColor || '#f4f7fa');
+    root.setProperty('--shade', settings.owlShade || '#d8e2ec');
+    // Целые пиксели: дробный размер заставляет браузер интерполировать растр.
+    const px = Math.round((BASE[mode] || BASE.expanded) * scale);
+    document.body.style.setProperty('--owl-px', px + 'px');
+  }
+
+  function render(state) {
+    try {
+      if (!window.owl) throw new Error('preload bridge missing');
+      currentMode = state.mode;
+      applySettings(state.settings, state.mode);
+      document.body.dataset.mode = state.mode;
+      document.body.dataset.side = state.side === 'left' ? 'left' : 'right';
+
+      const item = state.current;
+      currentItem = item || null;
+      if (item) {
+        titleEl.textContent = item.title || ICONS[item.kind] || 'Сова';
+        bodyEl.innerHTML = rich(item.body);
+        contextEl.textContent = contextOf(item);
+        contextEl.title = contextOf(item);
+        document.body.dataset.kind = item.kind;
+        document.body.dataset.letter = '1';
+        owlEl.classList.toggle('alarm', item.kind === 'alarm');
+      } else {
+        contextEl.textContent = '';
+        delete document.body.dataset.kind;
+        delete document.body.dataset.letter;
+        owlEl.classList.remove('alarm');
+      }
+      if (state.mode !== 'expanded' || !currentItem || currentItem.kind !== 'alarm') stopAlarmSound();
+      if (state.mode === 'history') renderList(state.history);
+      if (window.owl.rendered) window.owl.rendered('state:' + state.mode + ':' + Math.round(owlEl.getBoundingClientRect().width));
+    } catch (error) {
+      if (window.owl && window.owl.error) window.owl.error(error && error.message ? error.message : String(error));
+    }
+  }
+
+  // --- звук ---------------------------------------------------------------
+  // Пять коротких сигналов без файлов: мягкий «ух» из синуса с обертоном и
+  // вибрато. Громкость и выключение приходят из главного процесса вместе с
+  // owl:chime; страница не решает, звучать ли вообще.
+  const SOUND = {
+    approval: { hoots: [
+      { f: 523.25, at: 0, dur: 0.18, gain: 0.5 },
+      { f: 659.25, at: 0.21, dur: 0.3, gain: 0.46 },
+    ] },
+    job: { hoots: [
+      { f: 392.0, at: 0, dur: 0.24, gain: 0.5 },
+      { f: 329.63, at: 0.2, dur: 0.36, gain: 0.46 },
+    ] },
+    'job-error': { hoots: [
+      { f: 220.0, at: 0, dur: 0.2, gain: 0.52 },
+      { f: 196.0, at: 0.2, dur: 0.28, gain: 0.48 },
+    ], thud: true },
+    schedule: { bells: [
+      { f: 783.99, at: 0, dur: 0.8, gain: 0.32 },
+      { f: 1046.5, at: 0.02, dur: 0.55, gain: 0.12 },
+    ] },
+    alarm: { hoots: [
+      { f: 523.25, at: 0, dur: 0.16, gain: 0.5 },
+      { f: 659.25, at: 0.17, dur: 0.16, gain: 0.5 },
+      { f: 783.99, at: 0.34, dur: 0.22, gain: 0.5 },
+    ] },
+    info: { bells: [{ f: 587.33, at: 0, dur: 0.5, gain: 0.3 }] },
+  };
+
+  let audioContext = null;
+  let masterGain = null;
+  let alarmTimers = [];
+
+  function stopAlarmSound() {
+    for (const timer of alarmTimers) clearTimeout(timer);
+    alarmTimers = [];
+  }
+
+  function audioOutput(volume) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioContext) {
+      audioContext = new Ctx();
+      masterGain = audioContext.createGain();
+      masterGain.connect(audioContext.destination);
+    }
+    const level = Math.min(1, Math.max(0, Number(volume) || 0)) * 0.45;
+    masterGain.gain.setTargetAtTime(level, audioContext.currentTime, 0.02);
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    return masterGain;
+  }
+
+  function hoot(ctx, out, note) {
+    const t = ctx.currentTime + 0.03 + note.at;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(note.f * 1.02, t);
+    osc.frequency.exponentialRampToValueAtTime(note.f * 0.94, t + note.dur);
+    const harmonic = ctx.createOscillator();
+    harmonic.type = 'triangle';
+    harmonic.frequency.setValueAtTime(note.f * 2, t);
+    const harmonicGain = ctx.createGain();
+    harmonicGain.gain.value = 0.1;
+
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.2;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 3.5;
+    lfo.connect(lfoGain).connect(osc.detune);
+
+    const envelope = ctx.createGain();
+    const peak = note.gain * 0.55;
+    envelope.gain.setValueAtTime(0.0001, t);
+    envelope.gain.exponentialRampToValueAtTime(peak, t + 0.045);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, t + note.dur);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, t);
+    filter.Q.value = 0.4;
+
+    osc.connect(envelope);
+    harmonic.connect(harmonicGain).connect(envelope);
+    envelope.connect(filter).connect(out);
+
+    osc.start(t);
+    harmonic.start(t);
+    lfo.start(t);
+    osc.stop(t + note.dur + 0.02);
+    harmonic.stop(t + note.dur + 0.02);
+    lfo.stop(t + note.dur + 0.02);
+  }
+
+  function bell(ctx, out, note) {
+    const t = ctx.currentTime + 0.03 + note.at;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(note.f, t);
+    const partial = ctx.createOscillator();
+    partial.type = 'sine';
+    partial.frequency.setValueAtTime(note.f * 2.005, t);
+    const partialGain = ctx.createGain();
+    partialGain.gain.value = 0.2;
+    const envelope = ctx.createGain();
+    const peak = note.gain * 0.55;
+    envelope.gain.setValueAtTime(0.0001, t);
+    envelope.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, t + note.dur);
+    osc.connect(envelope);
+    partial.connect(partialGain).connect(envelope);
+    envelope.connect(out);
+    osc.start(t);
+    partial.start(t);
+    osc.stop(t + note.dur + 0.02);
+    partial.stop(t + note.dur + 0.02);
+  }
+
+  function thud(ctx, out) {
+    const t = ctx.currentTime + 0.03;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(72, t + 0.16);
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0.0001, t);
+    envelope.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(envelope).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  }
+
+  function playCue(kind, volume) {
+    if (!(Number(volume) > 0)) return;
+    const out = audioOutput(volume);
+    if (!out) return;
+    const cue = SOUND[kind] || SOUND.info;
+    const start = () => {
+      for (const note of cue.hoots || []) hoot(audioContext, out, note);
+      for (const note of cue.bells || []) bell(audioContext, out, note);
+      if (cue.thud) thud(audioContext, out);
+    };
+    if (audioContext.state === 'running') start();
+    else audioContext.resume().then(start).catch(() => {});
+  }
+
+  let deliverTimer = null;
+
+  function animateDelivery(flutter) {
+    if (flutter === false) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.body.classList.remove('deliver');
+    void document.body.offsetWidth;
+    document.body.classList.add('deliver');
+    if (deliverTimer) clearTimeout(deliverTimer);
+    deliverTimer = setTimeout(() => document.body.classList.remove('deliver'), 1500);
+  }
+
+  if (window.owl.onDeliver) {
+    window.owl.onDeliver((payload) => {
+      if (!payload) return;
+      stopAlarmSound();
+      animateDelivery(payload.flutter);
+      const kind = String(payload.kind || 'info');
+      const volume = Number(payload.volume) || 0;
+      if (payload.sound) playCue(kind, volume);
+      const repeat = Math.max(1, Math.min(3, Number(payload.repeat) || 1));
+      if (payload.sound && kind === 'alarm' && repeat > 1) {
+        for (let i = 1; i < repeat; i += 1) {
+          alarmTimers.push(setTimeout(() => {
+            if (currentMode !== 'expanded' || !currentItem || currentItem.kind !== 'alarm') return;
+            playCue('alarm', volume);
+          }, i * 3000));
+        }
+      }
+    });
+  }
+
+
+  // --- перетаскивание и клик ---------------------------------------------
+  // Задержки перед переносом нет: перенос начинается сразу на mousedown, но
+  // решение «это был клик или перенос» принимается на mouseup по смещению.
+  // Сдвиг меньше 4 px — клик: главный процесс вернёт окно на место.
+  // Приём мыши включает главный процесс (опрос курсора), страница за это
+  // не отвечает — иначе первый клик после быстрого наведения терялся.
+  const CLICK_SLOP = 4;
+  let pressPoint = null;
+  let dragging = false;
+
+  function beginHold(event) {
+    if (event.button !== 0) return;
+    pressPoint = { x: event.screenX, y: event.screenY };
+    dragging = true;
+    owlEl.classList.add('dragging');
+    window.owl.dragStart(pressPoint);
+  }
+
+  function endHold(event) {
+    if (!dragging) return;
+    dragging = false;
+    owlEl.classList.remove('dragging');
+    if (!pressPoint || !event || event.button !== 0) { window.owl.dragEnd(); pressPoint = null; return; }
+    const dx = event.screenX - pressPoint.x;
+    const dy = event.screenY - pressPoint.y;
+    const moved = dx * dx + dy * dy > CLICK_SLOP * CLICK_SLOP;
+    pressPoint = null;
+    if (moved) { window.owl.dragEnd(); return; }
+    window.owl.dragCancel();
+    window.owl.click(currentMode);
+  }
+
+  owlEl.addEventListener('mousedown', beginHold);
+  document.addEventListener('mouseup', endHold);
+  window.addEventListener('blur', () => {
+    if (!dragging) return;
+    dragging = false;
+    owlEl.classList.remove('dragging');
+    window.owl.dragEnd();
+    pressPoint = null;
+  });
+
+  // Быстрый путь: как только курсор оказывается над совой, сразу просим главный
+  // процесс принимать мышь. Опрос курсора в главном процессе остаётся основным,
+  // но он срабатывает раз в 8 мс, а клик может прийти раньше.
+  let hoverArmed = false;
+  document.addEventListener('mousemove', (event) => {
+    const rect = owlEl.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
+                   event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (inside && !hoverArmed) { hoverArmed = true; window.owl.hover(true); }
+    else if (!inside) hoverArmed = false;
+  });
+
+  // Правый клик: меню — отдельное окно главного процесса (menu.html).
+  owlEl.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    window.owl.context();
+  });
+
+  // Клик по строке истории и по «−» в её шапке.
+  collapseEl.addEventListener('click', (event) => { event.stopPropagation(); window.owl.collapse(); });
+
+  window.owl.onState(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# The owl pet: one host plugin row. Its defaults live in index.js; override any
+# of them here (this file is the profile patch layer, so your edits survive
+# package upgrades of the bundle itself).
+- insert:
+    - id: pet-owl
+      name: dsh-pet-owl
+      config:
+        enabled: true
+        # Сова поднимается вместе с DSH. Выключатель в окне настроек главнее этого значения.
+        startWithDsh: true
+        types:
+          approval: true
+          job: true
+          schedule: true
+          goal: true
+        # Пусто — тихие часы выключены: их включают в окне настроек.
+        quietHours:
+          from: ""
+          to: ""
+        minGapMs: 10000
+        # Горячая клавиша — альтернатива клику по сове (Electron accelerator).
+        hotkey: CommandOrControl+Alt+O
+        # /debug/* и снимки окна. Для обычной работы выключено.
+        debug: false

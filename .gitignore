@@ -1,0 +1,24 @@
+# Generated and local-only artifacts
+node_modules/
+dist/
+.tmp*/
+AGENTS.local.md
+# Рабочие документы: планы, приёмки, ревью — локально, не в публичном репозитории
+docs-internal/
+
+# Owl runtime state (never belongs to the repository)
+pet-owl.state.json
+pet-owl-history.json
+pet-owl-settings.json
+pet-owl-click.json
+pet-owl.log
+pet-owl-shot*.png
+
+# Generic local noise
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

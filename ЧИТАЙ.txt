@@ -1,0 +1,77 @@
+Сова — питомец DeepSeek Harness, версия 0.2 (02.12.2026)
+========================================================
+
+Что это
+-------
+Отдельное окно поверх всех окон: письмо, когда агенту нужно ваше решение, ход закончился,
+сработало напоминание или изменилась цель. Прозрачные зоны окна пропускают клики, фокус
+сова не забирает. История — последние 50 писем.
+
+Установка (5 минут)
+-------------------
+1. Поставьте пакет: Plugins → Add plugin → dsh-pet-owl
+   (или plugin_manager → install_bundle с dsh-pet-owl).
+2. Поставьте Electron — без него отдельного окна не будет:
+
+   powershell -ExecutionPolicy Bypass -File setup-electron.ps1
+
+   Скрипт лежит рядом с этим файлом. Он скачает Electron 43.3.0 с GitHub Releases,
+   сверит SHA-256 и распакует в %USERPROFILE%\.dsh\electron.
+3. Перезапустите DSH (или выключите и включите плагин в Plugins).
+   Сова появится в правом нижнем углу.
+4. Проверка: powershell -ExecutionPolicy Bypass -File owl.ps1 status
+
+Если ставите папкой, без npm
+----------------------------
+Plugins → Add plugin → выбрать эту папку. Папку потом не удаляйте и не переносите:
+DSH ссылается на неё.
+
+Что в папке
+-----------
+package.json            манифест бандла DSH
+cordis.patch.yml        настройки по умолчанию (типы событий, тихие часы, hotkey)
+index.js                хост-плагин: журнал сессий → письма
+icon.svg                иконка для каталога
+README.md               полная документация
+README.en.md            то же по-английски
+setup-electron.ps1      установка Electron
+demo.ps1                ручной показ писем без DSH
+owl.ps1                 управление из консоли
+
+overlay/                окно Electron: main.js, preload.js, index.html, settings.html,
+                        menu.html, focus-dsh.ps1, package.json
+locale/                 название и описание для каталога (ru, en)
+docs/DETAIL.md          страница «подробнее» для карточки плагина
+Документация/           PDF и DOCX о замысле и устройстве (если есть в этой сборке)
+
+Управление из консоли
+---------------------
+owl.ps1 умеет: status, notify, history, mini, expanded, show, click, menu, settings,
+mute, quit, reset, stats.
+
+  powershell -ExecutionPolicy Bypass -File owl.ps1 status
+  powershell -ExecutionPolicy Bypass -File owl.ps1 notify -Kind job -Title "Готово" -Body "из консоли"
+  powershell -ExecutionPolicy Bypass -File owl.ps1 mute -Minutes 90
+  powershell -ExecutionPolicy Bypass -File owl.ps1 show
+
+Порт и токен скрипт берёт из state-файла сам. Напрямую мост принимает:
+GET /health, POST /notify, /click, /mode?value=…, /show, /menu, /settings,
+/mute?minutes=N, /quit. Слушает только 127.0.0.1.
+
+Где что лежит
+-------------
+%USERPROFILE%\.dsh\pet-owl.<профиль>.state.json   порт и токен живого окна
+%USERPROFILE%\.dsh\pet-owl.<профиль>-history.json история писем
+%USERPROFILE%\.dsh\pet-owl-settings.json          настройки (общие для профилей)
+%USERPROFILE%\.dsh\pet-owl.log                    лог, ротация после 1 МБ
+
+Частые вопросы
+--------------
+- Окна нет. Не установлен Electron — запустите setup-electron.ps1 и перезапустите DSH.
+- Сова молчит вечером. Проверьте тихие часы: правый клик → «Настройки…» → «События и тишина».
+- Комбинация Ctrl+Alt+O не работает. Её заняла другая программа; окно настроек предупредит,
+  выберите другую.
+- Сова утонула под чужим окном. Правый клик → «Показать сову» или owl.ps1 show.
+- Хочу убрать сову совсем. owl.ps1 reset удалит её файлы, затем удалите плагин в Plugins.
+- Клик по сове поднимает DSH, но не открывает нужную сессию: у стороннего плагина нет
+  доступа к интерфейсу DSH. Это ограничение, а не ошибка установки.
