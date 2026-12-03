@@ -13,7 +13,7 @@
   Перед сборкой удалить dist\Сова целиком. Нужен, когда в папке остались старые файлы.
 
 .PARAMETER Zip
-  Включает -Pack и собирает dist\Сова-<версия>.zip для раздачи.
+  Включает -Pack и собирает dist\dsh-pet-owl-<версия>.zip для раздачи.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File check.ps1
@@ -191,11 +191,12 @@ if ($Pack) {
 
   if ($Zip -and $manifest) {
     $version = $manifest.version
-    $zipPath = Join-Path $root ("dist\Сова-" + $version + ".zip")
+    $zipPath = Join-Path $root ("dist\dsh-pet-owl-" + $version + ".zip")
     if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
     # Чистая сборка без устаревшей PDF-документации: в архиве только то, что нужно другу.
     $stage = Join-Path $env:TEMP ("owl-release-" + [guid]::NewGuid().ToString('N'))
-    $release = Join-Path $stage 'Сова'
+    # Имя папки и архива — ASCII: кириллица теряется при передаче пути в gh/git на Windows.
+    $release = Join-Path $stage 'dsh-pet-owl'
     New-Item -ItemType Directory -Path $release -Force | Out-Null
     Copy-Item -Path (Join-Path $dist '*') -Destination $release -Recurse -Force
     Remove-Item -LiteralPath (Join-Path $release 'Документация') -Recurse -Force -ErrorAction SilentlyContinue
