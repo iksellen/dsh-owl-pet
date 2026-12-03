@@ -155,7 +155,7 @@ if ($Pack) {
     Get-ChildItem -LiteralPath $dist -Force | Where-Object { $_.Name -ne 'Документация' } |
       Remove-Item -Recurse -Force
   }
-  foreach ($dir in @("overlay", "locale", "docs", "assets\screens")) {
+  foreach ($dir in @("overlay", "locale", "i18n", "docs", "assets\screens")) {
     New-Item -ItemType Directory -Path (Join-Path $dist $dir) -Force | Out-Null
   }
   $pairs = @()
@@ -170,6 +170,10 @@ if ($Pack) {
     $pairs += , @($source, (Join-Path $dist "overlay\$name"))
   }
   Copy-Item (Join-Path $root "locale\*.json") (Join-Path $dist "locale") -Force
+  foreach ($dictionary in @(Get-ChildItem -LiteralPath (Join-Path $root "i18n") -Filter *.json -File)) {
+    Copy-Item $dictionary.FullName (Join-Path $dist "i18n") -Force
+    $pairs += , @($dictionary.FullName, (Join-Path $dist ("i18n\" + $dictionary.Name)))
+  }
   Copy-Item (Join-Path $root "docs\DETAIL.md") (Join-Path $dist "docs") -Force
   foreach ($image in @(Get-ChildItem -LiteralPath (Join-Path $root "assets\screens") -Filter *.png -File)) {
     Copy-Item $image.FullName (Join-Path $dist "assets\screens") -Force
