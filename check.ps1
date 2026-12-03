@@ -104,7 +104,7 @@ foreach ($file in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.js
 
 # --- состав npm-пакета ---
 if ($manifest) {
-  $required = @('index.js', 'cordis.patch.yml', 'overlay', 'locale', 'docs/DETAIL.md', 'icon.svg',
+  $required = @('index.js', 'cordis.patch.yml', 'overlay', 'locale', 'i18n', 'docs/DETAIL.md', 'icon.svg',
     'README.md', 'README.en.md', 'owl.ps1', 'demo.ps1', 'setup-electron.ps1', 'assets/screens')
   $listed = @($manifest.files)
   foreach ($entry in $required) {

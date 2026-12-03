@@ -20,5 +20,7 @@
         minGapMs: 10000
         # Горячая клавиша — альтернатива клику по сове (Electron accelerator).
         hotkey: CommandOrControl+Alt+O
+        # auto — язык системы; можно закрепить: ru, en, zh-CN.
+        language: auto
         # /debug/* и снимки окна. Для обычной работы выключено.
         debug: false

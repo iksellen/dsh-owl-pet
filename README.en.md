@@ -56,6 +56,7 @@ Status never relies on colour alone.
 Config defaults live in the profile patch; the settings window wins. Right-click the owl →
 **Настройки…**.
 
+- language: Auto (system), Russian, English or 简体中文; applied immediately, no DSH restart;
 - event types: approvals, turn end, reminders, goals;
 - quiet hours: letters are not delivered at all inside the interval;
 - rate limit: at most one ordinary letter per N seconds; approvals, errors and alarms

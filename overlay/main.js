@@ -35,6 +35,65 @@ const START_WITH_DSH_ENV = (process.env.OWL_START_WITH_DSH || '').trim();
 const DEBUG = process.env.OWL_DEBUG === '1';
 const TOKEN = crypto.randomUUID();
 
+const I18N_DIR = path.join(DIR, '..', 'i18n');
+const LANG_ENV = (process.env.OWL_LANG || '').trim();
+const dictionaries = new Map();
+let language = 'ru';
+let messages = {};
+
+/** 'ru' | 'en' | 'zh-CN' для значения настройки; '' — если язык не распознан. */
+function normalizeLanguage(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text) return '';
+  if (text.startsWith('zh')) return 'zh-CN';
+  if (text.startsWith('en')) return 'en';
+  if (text.startsWith('ru')) return 'ru';
+  return '';
+}
+
+/** Допустимое значение настройки: 'auto' или код языка. */
+function normalizeLanguageSetting(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text || text === 'auto') return 'auto';
+  return normalizeLanguage(text) || 'auto';
+}
+
+function systemLanguage() {
+  let tag = '';
+  try { tag = app.getLocale() || ''; } catch (e) { /* до ready локаль недоступна */ }
+  return normalizeLanguage(tag) || 'ru';
+}
+
+function resolveLanguage(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text || text === 'auto') return systemLanguage();
+  return normalizeLanguage(text) || systemLanguage();
+}
+
+function loadMessages(code) {
+  if (dictionaries.has(code)) return dictionaries.get(code);
+  let data = {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(I18N_DIR, code + '.json'), 'utf8'));
+    if (parsed && typeof parsed === 'object') data = parsed;
+  } catch (e) { /* словаря нет — останутся ключи */ }
+  if (Object.keys(data).length === 0 && code !== 'ru') data = loadMessages('ru');
+  dictionaries.set(code, data);
+  return data;
+}
+
+function applyLanguage(value) {
+  language = resolveLanguage(value);
+  messages = loadMessages(language);
+  note('language ' + language + ' (setting ' + String(value || 'auto') + ')');
+  return language;
+}
+
+function t(key, params = {}) {
+  const template = messages[key] ?? loadMessages('ru')[key] ?? key;
+  return String(template).replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
+}
+
 const STAGE = { width: 440, height: 360, margin: 16 };
 const HISTORY_LIMIT = 50;
 
@@ -69,6 +128,7 @@ const DEFAULT_SETTINGS = {
   },
   minGapMs: Number(process.env.OWL_MIN_GAP) >= 0 ? Number(process.env.OWL_MIN_GAP) : 10000,
   muteUntil: 0,
+  language: normalizeLanguageSetting(LANG_ENV),
 };
 
 let settings = { ...DEFAULT_SETTINGS, types: { ...DEFAULT_SETTINGS.types }, quietHours: { ...DEFAULT_SETTINGS.quietHours } };
@@ -168,6 +228,7 @@ function applyStoredSettings(stored) {
     quietHours: normalizeQuiet(stored.quietHours),
     minGapMs: normalizeGap(stored.minGapMs, DEFAULT_SETTINGS.minGapMs),
     muteUntil: normalizeMute(stored.muteUntil),
+    language: normalizeLanguageSetting(stored.language || DEFAULT_SETTINGS.language),
   };
   settings.scale = Math.min(1.6, Math.max(0.8, Number(settings.scale) || 1));
   settings.sound = settings.sound !== false;
@@ -188,7 +249,7 @@ function persistSettings() {
 }
 
 function settingsForUi() {
-  return { ...settings, hotkeyRegistered };
+  return { ...settings, hotkeyRegistered, resolvedLanguage: language, strings: messages };
 }
 
 function broadcastSettings() {
@@ -212,8 +273,11 @@ function saveSettings(next) {
     minGapMs: normalizeGap(next.minGapMs, previous.minGapMs),
     // Тишину ставят из меню, а не из окна настроек: сохраняем, если её не трогали.
     muteUntil: next.muteUntil === undefined ? previous.muteUntil : normalizeMute(next.muteUntil),
+    language: normalizeLanguageSetting(next.language === undefined ? previous.language : next.language),
   };
   persistSettings();
+  applyLanguage(settings.language);
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.setTitle(t('settings.title'));
   applyHotkey();
   pushState();
   broadcastSettings();
@@ -221,7 +285,7 @@ function saveSettings(next) {
     ' sound=' + settings.sound + ' volume=' + settings.volume + ' flutter=' + settings.flutter +
     ' startWithDsh=' + settings.startWithDsh + ' types=' + JSON.stringify(settings.types) +
     ' quiet=' + settings.quietHours.from + '-' + settings.quietHours.to + ' gap=' + settings.minGapMs +
-    ' mute=' + settings.muteUntil);
+    ' mute=' + settings.muteUntil + ' language=' + settings.language + '/' + language);
 }
 
 function loadHistory() {
@@ -267,6 +331,22 @@ function statePayload() {
     },
     muted: Number(settings.muteUntil) > Date.now(),
     hotkeyRegistered,
+    language,
+    strings: {
+      appName: t('app.name'),
+      history: t('ui.history'),
+      historyAria: t('ui.historyAria'),
+      collapse: t('ui.collapse'),
+      empty: t('ui.empty'),
+      owlTip: t('ui.owlTip'),
+      fallbacks: {
+        approval: t('letter.approval.title'),
+        job: t('letter.job.title'),
+        'job-error': t('letter.error.title'),
+        schedule: t('letter.schedule.title'),
+        alarm: t('letter.alarm.title'),
+      },
+    },
     now: Date.now(),
   };
 }
@@ -422,7 +502,7 @@ function openSettings() {
   settingsWin = new BrowserWindow({
     width: 500,
     height: 780,
-    title: 'Сова — настройки',
+    title: t('settings.title'),
     resizable: true,
     minimizable: true,
     maximizable: false,
@@ -472,11 +552,11 @@ function openSettings() {
 
 function menuItems() {
   return [
-    { id: 'show', label: 'Показать сову' },
-    { id: 'mute', label: isMuted() ? 'Снять тишину' : 'Тишина на час' },
-    { id: 'settings', label: 'Настройки…' },
+    { id: 'show', label: t('menu.show') },
+    { id: 'mute', label: isMuted() ? t('menu.unmute') : t('menu.mute') },
+    { id: 'settings', label: t('menu.settings') },
     { type: 'separator' },
-    { id: 'quit', label: 'Выход', danger: true },
+    { id: 'quit', label: t('menu.quit'), danger: true },
   ];
 }
 
@@ -575,6 +655,10 @@ ipcMain.on('owl:rendered', (_event, id) => note('renderer painted ' + id));
 ipcMain.on('owl:error', (_event, message) => note('renderer error ' + message));
 
 ipcMain.handle('settings:get', () => settingsForUi());
+ipcMain.handle('settings:strings', (_event, value) => {
+  const code = resolveLanguage(value);
+  return { language: code, strings: loadMessages(code) };
+});
 ipcMain.handle('settings:save', (_event, next) => { saveSettings(next || {}); return settingsForUi(); });
 ipcMain.on('settings:close', () => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close(); });
 
@@ -1162,6 +1246,7 @@ function createWindow() {
 app.whenReady().then(() => {
   note('ready debug=' + DEBUG);
   loadSettings();
+  applyLanguage(settings.language);
   loadHistory();
   createWindow();
   startBridge();

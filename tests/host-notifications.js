@@ -60,6 +60,10 @@ try {
     pid: process.pid,
     startedAt: Date.now(),
   }));
+  // Язык писем фиксируем: на en-US CI иначе пришёл бы английский.
+  const preferences = path.join(home, 'pet-owl-settings.json');
+  const writePrefs = (value) => fs.writeFileSync(preferences, JSON.stringify({ language: 'ru', ...value }));
+  writePrefs({});
 
   const { apply } = await import(pathToFileURL(path.join(process.cwd(), 'index.js')).href);
   const handlers = {};
@@ -124,27 +128,39 @@ try {
   check(received.length === 7 && last().sessionName === 'Заголовок из сервиса', 'title service wins over the event map');
 
   // --- настройки из файла: типы, тишина, mute ------------------------------
-  const preferences = path.join(home, 'pet-owl-settings.json');
 
-  fs.writeFileSync(preferences, JSON.stringify({ types: { schedule: false } }));
+  fs.writeFileSync(preferences, JSON.stringify({ language: 'ru', types: { schedule: false } }));
   emit(session, 'user/message', { source: { kind: 'schedule' }, content: [{ type: 'text', text: 'скрыто' }] });
   await wait();
   check(received.length === 7, 'settings can turn an event type off');
 
-  fs.writeFileSync(preferences, JSON.stringify({ types: { schedule: true }, quietHours: { from: '00:00', to: '23:59' } }));
+  writePrefs({ types: { schedule: true }, quietHours: { from: '00:00', to: '23:59' } });
   emit(session, 'turn/end', { turn: 6, reason: { kind: 'completed' } });
   await wait();
   check(received.length === 7, 'quiet hours from settings silence letters');
 
-  fs.writeFileSync(preferences, JSON.stringify({ muteUntil: Date.now() + 60000 }));
+  writePrefs({ muteUntil: Date.now() + 60000 });
   emit(session, 'approval/asked', { toolName: 'pwsh' });
   await wait();
   check(received.length === 7, 'mute holds letters back');
 
-  fs.writeFileSync(preferences, JSON.stringify({}));
+  writePrefs({});
   emit(session, 'approval/asked', { toolName: 'pwsh' });
   await wait();
   check(received.length === 8, 'letters flow again after the mute is over');
+
+  // --- язык писем ----------------------------------------------------------
+  writePrefs({ language: 'en' });
+  emit(session, 'turn/end', { turn: 7, reason: { kind: 'completed' } });
+  await wait();
+  check(last().title === 'Done' && last().body === 'The agent finished its turn', 'English letter', JSON.stringify(last()));
+
+  writePrefs({ language: 'zh-CN' });
+  emit(session, 'turn/end', { turn: 8, reason: { kind: 'completed' } });
+  await wait();
+  check(last().title === '完成' && last().body === '智能体已完成本轮工作', 'Chinese letter', JSON.stringify(last()));
+
+  writePrefs({ language: 'ru' });
 
   // --- лимит частоты не теряет подтверждения ------------------------------
   const beforeGap = received.length;

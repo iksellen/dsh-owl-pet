@@ -31,6 +31,8 @@ const SETTINGS_FILE = path.join(DSH_HOME, 'pet-owl-settings.json');
 // Отметка «про Electron уже сказали»: сообщение показывается один раз на установку.
 const ELECTRON_MARKER = path.join(DSH_HOME, 'pet-owl-electron-missing.txt');
 const LOG_LIMIT = 1024 * 1024;
+const I18N_DIR = path.join(HERE, 'i18n');
+const dictionaries = new Map();
 
 const DEFAULTS = {
   enabled: true,
@@ -43,7 +45,48 @@ const DEFAULTS = {
   showReasons: true,
   hotkey: 'CommandOrControl+Alt+O',
   debug: false,
+  language: 'auto',
 };
+
+/** 'ru' | 'en' | 'zh-CN' для значения настройки; '' — если язык не распознан. */
+function normalizeLanguage(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text) return '';
+  if (text.startsWith('zh')) return 'zh-CN';
+  if (text.startsWith('en')) return 'en';
+  if (text.startsWith('ru')) return 'ru';
+  return '';
+}
+
+/** Язык системы: Windows отдаёт locale через Intl, без зависимостей. */
+function systemLanguage() {
+  let locale = '';
+  try { locale = Intl.DateTimeFormat().resolvedOptions().locale || ''; } catch { /* без Intl — русский */ }
+  return normalizeLanguage(locale) || 'ru';
+}
+
+function resolveLanguage(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text || text === 'auto') return systemLanguage();
+  return normalizeLanguage(text) || systemLanguage();
+}
+
+function messagesFor(code) {
+  if (dictionaries.has(code)) return dictionaries.get(code);
+  let data = {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(I18N_DIR, code + '.json'), 'utf8'));
+    if (parsed && typeof parsed === 'object') data = parsed;
+  } catch { /* словаря нет — останутся ключи и русский запасной */ }
+  if (Object.keys(data).length === 0 && code !== 'ru') data = messagesFor('ru');
+  dictionaries.set(code, data);
+  return data;
+}
+
+function tr(code, key, params = {}) {
+  const template = messagesFor(code)[key] ?? messagesFor('ru')[key] ?? key;
+  return String(template).replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
+}
 
 let logBytes = 0;
 try { logBytes = fs.statSync(LOG_FILE).size; } catch { /* первый запуск */ }
@@ -110,6 +153,11 @@ function readStoredSettings() {
   } catch {
     return {};
   }
+}
+
+/** Язык писем: выбор из окна настроек сильнее конфига, 'auto' — язык системы. */
+function currentLanguage() {
+  return resolveLanguage(readStoredSettings().language);
 }
 
 /**
@@ -259,6 +307,8 @@ export function apply(ctx, config = {}) {
     env.OWL_QUIET_FROM = String(cfg.quietHours.from || '');
     env.OWL_QUIET_TO = String(cfg.quietHours.to || '');
     env.OWL_MIN_GAP = String(cfg.minGapMs);
+    // Настройка языка, а не разрешённый код: 'auto' окно разрешит по своей локали.
+    env.OWL_LANG = String(readStoredSettings().language || cfg.language || 'auto');
     if (cfg.hotkey) env.OWL_HOTKEY = String(cfg.hotkey);
     try {
       child = spawn(electron, [path.join(HERE, 'overlay')], { stdio: 'ignore', env, windowsHide: true });
@@ -353,7 +403,7 @@ export function apply(ctx, config = {}) {
     try { return path.basename(String(cwd)) || String(cwd); } catch { return ''; }
   }
 
-  function sessionNameOf(session, sessionId) {
+  function sessionNameOf(session, sessionId, lang) {
     try {
       const snapshot = ctx.sessionTitle && ctx.sessionTitle.get(session);
       if (snapshot && snapshot.title) return String(snapshot.title);
@@ -361,13 +411,13 @@ export function apply(ctx, config = {}) {
     const remembered = titles.get(sessionId);
     if (remembered) return remembered;
     const raw = String(sessionId || '').replace(/^session-/, '');
-    return raw ? 'Сессия ' + raw.slice(0, 8) : 'Без названия';
+    return raw ? tr(lang, 'session.fallback', { id: raw.slice(0, 8) }) : tr(lang, 'session.untitled');
   }
 
-  function contextOf(session, sessionId) {
+  function contextOf(session, sessionId, lang) {
     return {
       project: clip(projectOf(session), 40),
-      sessionName: clip(sessionNameOf(session, sessionId), 80),
+      sessionName: clip(sessionNameOf(session, sessionId, lang), 80),
     };
   }
 
@@ -448,25 +498,32 @@ export function apply(ctx, config = {}) {
       if (header.origin === 'subagent' || Number(header.delegationDepth) > 0) return;
       const reason = data.reason || {};
       const kind = String(reason.kind || 'completed');
+      const lang = currentLanguage();
       if (kind === 'completed') {
-        notify('job', 'Готово', 'Агент закончил работу', sessionId, contextOf(session, sessionId));
+        notify('job', tr(lang, 'letter.job.title'), tr(lang, 'letter.job.body'), sessionId, contextOf(session, sessionId, lang));
       } else if (kind === 'error') {
-        notify('job-error', 'Не получилось', 'Ход остановился с ошибкой', sessionId, contextOf(session, sessionId));
+        notify('job-error', tr(lang, 'letter.error.title'), tr(lang, 'letter.error.body'), sessionId, contextOf(session, sessionId, lang));
       } else if (kind === 'blocked') {
-        notify('job-error', 'Работа остановилась', 'Агент не может продолжить без тебя', sessionId, contextOf(session, sessionId));
+        notify('job-error', tr(lang, 'letter.blocked.title'), tr(lang, 'letter.blocked.body'), sessionId, contextOf(session, sessionId, lang));
       }
       return;
     }
 
     if (event.type === 'approval/asked' && types.approval) {
-      const reason = cfg.showReasons && data.reason ? ' · ' + clip(data.reason, 40) : '';
-      notify('approval', 'Нужно твоё решение', 'Жду подтверждения: `' + clip(data.toolName || 'инструмент', 30) + '`' + reason, sessionId, contextOf(session, sessionId));
+      const lang = currentLanguage();
+      const tool = clip(data.toolName || tr(lang, 'letter.approval.tool'), 30);
+      const reason = cfg.showReasons && data.reason ? clip(data.reason, 40) : '';
+      const body = reason
+        ? tr(lang, 'letter.approval.bodyReason', { tool, reason })
+        : tr(lang, 'letter.approval.body', { tool });
+      notify('approval', tr(lang, 'letter.approval.title'), body, sessionId, contextOf(session, sessionId, lang));
       return;
     }
 
     if (event.type === 'user/message' && types.schedule && data.source && data.source.kind === 'schedule') {
       const text = firstText(data.content);
-      if (text) notify('schedule', 'Напоминание', clip(text, 60), sessionId, contextOf(session, sessionId));
+      const lang = currentLanguage();
+      if (text) notify('schedule', tr(lang, 'letter.schedule.title'), clip(text, 60), sessionId, contextOf(session, sessionId, lang));
       return;
     }
 
@@ -475,8 +532,9 @@ export function apply(ctx, config = {}) {
       const snapshot = data.goal || data.change?.goal || null;
       const operation = data.operation || data.change?.operation;
       const objective = clip(snapshot?.objective || '', 60);
-      if (operation === 'complete') notify('job', 'Цель достигнута', objective, sessionId, contextOf(session, sessionId));
-      else if (operation === 'block') notify('job-error', 'Цель заблокирована', clip(snapshot?.blockedReason?.message || objective, 60), sessionId, contextOf(session, sessionId));
+      const lang = currentLanguage();
+      if (operation === 'complete') notify('job', tr(lang, 'letter.goal.reached'), objective, sessionId, contextOf(session, sessionId, lang));
+      else if (operation === 'block') notify('job-error', tr(lang, 'letter.goal.blocked'), clip(snapshot?.blockedReason?.message || objective, 60), sessionId, contextOf(session, sessionId, lang));
     }
   }
 

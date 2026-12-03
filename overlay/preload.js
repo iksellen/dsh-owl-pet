@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('owl', {
 contextBridge.exposeInMainWorld('owlSettings', {
   get: () => ipcRenderer.invoke('settings:get'),
   save: (next) => ipcRenderer.invoke('settings:save', next),
+  strings: (language) => ipcRenderer.invoke('settings:strings', language),
   close: () => ipcRenderer.send('settings:close'),
   onState: (cb) => ipcRenderer.on('settings:state', (_e, payload) => cb(payload)),
   recordStart: () => ipcRenderer.send('settings:record-start'),

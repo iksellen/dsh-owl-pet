@@ -28,7 +28,7 @@
   html, body {
     margin: 0; padding: 0; height: 100%;
     background: transparent;
-    font: 13px/1.35 "Segoe UI", system-ui, sans-serif;
+    font: 13px/1.35 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
     color: var(--ink);
     overflow: hidden;
     user-select: none;
@@ -207,7 +207,7 @@
 <body data-mode="mini">
   <div id="panel" role="dialog" aria-label="История сообщений">
     <header>
-      <span>История</span>
+      <span id="historyTitle">История</span>
       <button id="collapse" title="Свернуть" aria-label="Свернуть">&minus;</button>
     </header>
     <ul id="list"></ul>
@@ -308,14 +308,26 @@
   const listEl = document.getElementById('list');
   const emptyEl = document.getElementById('empty');
   const collapseEl = document.getElementById('collapse');
+  const historyTitleEl = document.getElementById('historyTitle');
+  const panelEl = document.getElementById('panel');
 
-  const ICONS = {
-    approval: 'Нужно твоё решение',
-    job: 'Готово',
-    'job-error': 'Не получилось',
-    schedule: 'Напоминание',
-    alarm: 'Подъём',
-  };
+  let strings = { appName: 'Сова', fallbacks: {} };
+
+  /** Тексты интерфейса приходят из главного процесса вместе с состоянием. */
+  function applyStrings(next) {
+    if (!next) return;
+    strings = next;
+    historyTitleEl.textContent = next.history || 'История';
+    emptyEl.textContent = next.empty || 'Пока пусто. Сова принесёт первое письмо.';
+    panelEl.setAttribute('aria-label', next.historyAria || 'История сообщений');
+    collapseEl.title = next.collapse || 'Свернуть';
+    collapseEl.setAttribute('aria-label', next.collapse || 'Свернуть');
+    owlEl.title = next.owlTip || 'Сова — правый клик: меню';
+  }
+
+  function fallbackTitle(kind) {
+    return (strings.fallbacks && strings.fallbacks[kind]) || strings.appName || 'Сова';
+  }
 
   let currentMode = 'mini';
   let currentItem = null;
@@ -345,7 +357,7 @@
       const context = contextOf(item);
       li.innerHTML =
         '<span class="dot ' + esc(item.kind) + '"></span>' +
-        '<div><p class="row-title">' + esc(item.title || ICONS[item.kind] || 'Сова') + '</p>' +
+        '<div><p class="row-title">' + esc(item.title || fallbackTitle(item.kind)) + '</p>' +
         '<p class="row-body">' + rich(item.body) + '</p>' +
         (context ? '<p class="row-context" title="' + esc(context) + '">' + esc(context) + '</p>' : '') +
         '</div>' +
@@ -373,6 +385,7 @@
     try {
       if (!window.owl) throw new Error('preload bridge missing');
       currentMode = state.mode;
+      applyStrings(state.strings);
       applySettings(state.settings, state.mode);
       document.body.dataset.mode = state.mode;
       document.body.dataset.side = state.side === 'left' ? 'left' : 'right';
@@ -380,7 +393,7 @@
       const item = state.current;
       currentItem = item || null;
       if (item) {
-        titleEl.textContent = item.title || ICONS[item.kind] || 'Сова';
+        titleEl.textContent = item.title || fallbackTitle(item.kind);
         bodyEl.innerHTML = rich(item.body);
         contextEl.textContent = contextOf(item);
         contextEl.title = contextOf(item);

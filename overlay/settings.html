@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 12px 18px 18px;
-    font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+    font: 13px/1.45 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
     color: #22303c; background: #f7f9fb;
     user-select: none;
     overflow-y: auto;
@@ -88,72 +88,81 @@
     padding: 5px 7px; font: inherit; border: 1px solid #cfd9e3; border-radius: 6px; background: #fff; color: #22303c;
   }
   .grid2 input[type="number"] { width: 84px; }
+  #language {
+    width: 100%; padding: 7px 9px; font: inherit; color: #22303c;
+    border: 1px solid #cfd9e3; border-radius: 6px; background: #fff;
+  }
   #muteState { color: #a4610a; }
   #unmute { padding: 4px 10px; font-size: 12px; }
 </style>
 </head>
 <body>
-  <h1>Сова</h1>
-  <p class="hint">Настройки применяются сразу после сохранения. Окно можно закрыть — сова продолжит работать.</p>
+  <h1 data-i18n="app.name">Сова</h1>
+  <p class="hint" data-i18n="settings.hint">Настройки применяются сразу после сохранения. Окно можно закрыть — сова продолжит работать.</p>
 
   <section>
-    <h2>Горячая клавиша</h2>
-    <input id="hotkey" type="text" readonly spellcheck="false" autocomplete="off" value="CommandOrControl+Alt+O">
-    <p class="pickerHint">Кликните по полю и нажмите комбинацию. Клик мимо поля или Escape — закончить.</p>
-    <p id="hotkeyWarn" class="warn" hidden>Эту комбинацию уже занимает другая программа: сова не получит её. Выберите другую.</p>
+    <h2 data-i18n="settings.language">Язык</h2>
+    <select id="language"></select>
   </section>
 
   <section>
-    <h2>События и тишина</h2>
+    <h2 data-i18n="settings.hotkey">Горячая клавиша</h2>
+    <input id="hotkey" type="text" readonly spellcheck="false" autocomplete="off" value="CommandOrControl+Alt+O">
+    <p class="pickerHint" data-i18n="settings.hotkey.hint">Кликните по полю и нажмите комбинацию. Клик мимо поля или Escape — закончить.</p>
+    <p id="hotkeyWarn" class="warn" data-i18n="settings.hotkey.conflict" hidden>Эту комбинацию уже занимает другая программа: сова не получит её. Выберите другую.</p>
+  </section>
+
+  <section>
+    <h2 data-i18n="settings.events">События и тишина</h2>
     <div class="types">
-      <label class="check" for="typeApproval"><input id="typeApproval" type="checkbox"> Подтверждения</label>
-      <label class="check" for="typeJob"><input id="typeJob" type="checkbox"> Конец хода</label>
-      <label class="check" for="typeSchedule"><input id="typeSchedule" type="checkbox"> Напоминания</label>
-      <label class="check" for="typeGoal"><input id="typeGoal" type="checkbox"> Цели</label>
+      <label class="check" for="typeApproval"><input id="typeApproval" type="checkbox"> <span data-i18n="settings.events.approval">Подтверждения</span></label>
+      <label class="check" for="typeJob"><input id="typeJob" type="checkbox"> <span data-i18n="settings.events.job">Конец хода</span></label>
+      <label class="check" for="typeSchedule"><input id="typeSchedule" type="checkbox"> <span data-i18n="settings.events.schedule">Напоминания</span></label>
+      <label class="check" for="typeGoal"><input id="typeGoal" type="checkbox"> <span data-i18n="settings.events.goal">Цели</span></label>
     </div>
-    <label>Тихие часы (пусто — не действуют)</label>
+    <label data-i18n="settings.quiet">Тихие часы (пусто — не действуют)</label>
     <div class="grid2">
-      <span>с</span><input id="quietFrom" type="time">
-      <span>до</span><input id="quietTo" type="time">
+      <span data-i18n="settings.quiet.from">с</span><input id="quietFrom" type="time">
+      <span data-i18n="settings.quiet.to">до</span><input id="quietTo" type="time">
     </div>
-    <label for="minGap" style="margin-top:10px">Не чаще одного письма, секунд</label>
+    <label for="minGap" style="margin-top:10px" data-i18n="settings.minGap">Не чаще одного письма, секунд</label>
     <div class="grid2">
       <input id="minGap" type="number" min="0" max="3600" step="1">
       <span id="muteState" class="pickerHint" style="margin:0"></span>
-      <button id="unmute" type="button" hidden>Снять тишину</button>
+      <button id="unmute" type="button" data-i18n="settings.mute.unmute" hidden>Снять тишину</button>
     </div>
-    <p class="pickerHint">Тишина из меню сильнее: письма копятся в истории, но не всплывают. Будильник придёт даже в тишину.</p>
+    <p class="pickerHint" data-i18n="settings.mute.hint">Тишина из меню сильнее: письма копятся в истории, но не всплывают. Будильник придёт даже в тишину.</p>
   </section>
 
   <section>
-    <h2>Интерфейс и движение</h2>
-    <label for="scale">Масштаб</label>
+    <h2 data-i18n="settings.interface">Интерфейс и движение</h2>
+    <label for="scale" data-i18n="settings.scale">Масштаб</label>
     <div class="row">
       <input id="scale" type="range" min="0.8" max="1.6" step="0.05">
       <output id="scaleValue">1.00×</output>
     </div>
-    <label for="smoothing" style="margin-top:10px">Сглаживание перетаскивания</label>
+    <label for="smoothing" style="margin-top:10px" data-i18n="settings.smoothing">Сглаживание перетаскивания</label>
     <div class="row">
       <input id="smoothing" type="range" min="0.1" max="1" step="0.05">
       <output id="smoothingValue">0.45</output>
     </div>
-    <label class="check" for="flutter" style="margin-top:10px"><input id="flutter" type="checkbox"> Взмахивать крыльями при письме</label>
-    <p class="pickerHint">Конверт появляется в клюве только на время письма. Уханье включает звук.</p>
+    <label class="check" for="flutter" style="margin-top:10px"><input id="flutter" type="checkbox"> <span data-i18n="settings.flutter">Взмахивать крыльями при письме</span></label>
+    <p class="pickerHint" data-i18n="settings.flutter.hint">Конверт появляется в клюве только на время письма. Уханье включает звук.</p>
   </section>
 
   <section>
-    <h2>Звук</h2>
-    <label class="check" for="sound"><input id="sound" type="checkbox"> Звук уведомлений</label>
-    <label for="volume" style="margin-top:8px">Громкость</label>
+    <h2 data-i18n="settings.sound">Звук</h2>
+    <label class="check" for="sound"><input id="sound" type="checkbox"> <span data-i18n="settings.sound.enabled">Звук уведомлений</span></label>
+    <label for="volume" style="margin-top:8px" data-i18n="settings.volume">Громкость</label>
     <div class="row">
       <input id="volume" type="range" min="0" max="1" step="0.05">
       <output id="volumeValue">60%</output>
     </div>
-    <p class="pickerHint">У каждого типа письма свой сигнал. Тихие часы выключают звук вместе с письмом.</p>
+    <p class="pickerHint" data-i18n="settings.sound.hint">У каждого типа письма свой сигнал. Тихие часы выключают звук вместе с письмом.</p>
   </section>
 
   <section>
-    <h2>Цвет совы</h2>
+    <h2 data-i18n="settings.color">Цвет совы</h2>
     <div class="swatches" id="swatches"></div>
 
     <div id="picker">
@@ -165,23 +174,23 @@
       <input id="hue" type="range" min="0" max="360" step="1" value="210">
       <div class="hexRow">
         <div id="preview"></div>
-        <label for="hex" style="margin:0">HEX</label>
+        <label for="hex" style="margin:0" data-i18n="settings.hex">HEX</label>
         <input id="hex" type="text" spellcheck="false">
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Запуск</h2>
-    <label class="check" for="startWithDsh"><input id="startWithDsh" type="checkbox"> Запускать сову вместе с DSH</label>
-    <p class="pickerHint">Выключено — сова не открывается при старте DSH, но приходит с первым письмом.</p>
+    <h2 data-i18n="settings.startup">Запуск</h2>
+    <label class="check" for="startWithDsh"><input id="startWithDsh" type="checkbox"> <span data-i18n="settings.startWithDsh">Запускать сову вместе с DSH</span></label>
+    <p class="pickerHint" data-i18n="settings.startWithDsh.hint">Выключено — сова не открывается при старте DSH, но приходит с первым письмом.</p>
   </section>
 
   <footer>
     <div class="status" id="status"></div>
     <div class="actions">
-      <button id="cancel">Отмена</button>
-      <button id="save" class="primary">Сохранить</button>
+      <button id="cancel" data-i18n="settings.cancel">Отмена</button>
+      <button id="save" class="primary" data-i18n="settings.save">Сохранить</button>
     </div>
   </footer>
 
@@ -231,6 +240,7 @@
   const minGapEl = document.getElementById('minGap');
   const muteStateEl = document.getElementById('muteState');
   const unmuteEl = document.getElementById('unmute');
+  const languageEl = document.getElementById('language');
 
   let current = {
     hotkey: 'CommandOrControl+Alt+O', scale: 1, smoothing: 0.45,
@@ -240,6 +250,9 @@
     quietHours: { from: '', to: '' },
     minGapMs: 10000,
     muteUntil: 0,
+    language: 'auto',
+    strings: {},
+    resolvedLanguage: 'ru',
     hotkeyRegistered: true,
   };
   let recording = false;
@@ -349,7 +362,7 @@
     if (recording) return;
     recording = true;
     hotkeyEl.classList.add('recording');
-    hotkeyEl.value = 'Нажмите комбинацию…';
+    hotkeyEl.value = str('settings.recording');
     // Глобальная клавиша снимается с регистрации, иначе система съедает нажатие.
     window.owlSettings.recordStart();
   }
@@ -390,12 +403,44 @@
     }
   }
 
+  function str(key, params = {}) {
+    const template = (current.strings || {})[key] || key;
+    return String(template).replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
+  }
+
+  const LANGUAGES = [
+    { code: 'auto' },
+    { code: 'ru', label: 'Русский' },
+    { code: 'en', label: 'English' },
+    { code: 'zh-CN', label: '简体中文' },
+  ];
+
+  function buildLanguageOptions() {
+    languageEl.textContent = '';
+    for (const item of LANGUAGES) {
+      const option = document.createElement('option');
+      option.value = item.code;
+      option.textContent = item.label || str('settings.language.auto');
+      languageEl.appendChild(option);
+    }
+    languageEl.value = current.language || 'auto';
+  }
+
+  function applyStrings() {
+    const dict = current.strings || {};
+    for (const element of document.querySelectorAll('[data-i18n]')) {
+      const value = dict[element.dataset.i18n];
+      if (value) element.textContent = value;
+    }
+    buildLanguageOptions();
+    renderMute();
+  }
+
   function renderMute() {
     const until = Number(current.muteUntil) || 0;
-    const left = until - Date.now();
-    if (left > 0) {
-      const time = new Date(until).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      muteStateEl.textContent = 'Тишина до ' + time;
+    if (until > Date.now()) {
+      const time = new Date(until).toLocaleTimeString(current.resolvedLanguage || 'ru', { hour: '2-digit', minute: '2-digit' });
+      muteStateEl.textContent = str('settings.mute.until', { time });
       unmuteEl.hidden = false;
     } else {
       muteStateEl.textContent = '';
@@ -422,7 +467,6 @@
     quietFromEl.value = quiet.from || '';
     quietToEl.value = quiet.to || '';
     minGapEl.value = String(Math.round((Number(current.minGapMs) || 0) / 1000));
-    renderMute();
     const volume = Math.min(1, Math.max(0, Number(current.volume)));
     volumeEl.value = String(Number.isFinite(volume) ? volume : 0.6);
     volumeValueEl.textContent = Math.round((Number.isFinite(volume) ? volume : 0.6) * 100) + '%';
@@ -430,6 +474,7 @@
     hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
     paintPicker();
     syncSwatches();
+    applyStrings();
   }
 
   function buildSwatches() {
@@ -494,12 +539,23 @@
     current.minGapMs = Math.round(seconds * 1000);
   });
 
+  languageEl.addEventListener('change', async () => {
+    current.language = languageEl.value;
+    // Показываем выбранный язык сразу, не дожидаясь «Сохранить».
+    const preview = await window.owlSettings.strings(languageEl.value);
+    if (preview) {
+      current.strings = preview.strings;
+      current.resolvedLanguage = preview.language;
+    }
+    applyStrings();
+  });
+
   unmuteEl.addEventListener('click', async () => {
     current.muteUntil = 0;
     const saved = await window.owlSettings.save(current);
     current = { ...current, ...saved };
     sync();
-    statusEl.textContent = 'Тишина снята.';
+    statusEl.textContent = str('settings.mute.cleared');
     setTimeout(() => { statusEl.textContent = ''; }, 2500);
   });
 
@@ -512,7 +568,7 @@
     const saved = await window.owlSettings.save(current);
     current = { ...current, ...saved };
     sync();
-    statusEl.textContent = 'Сохранено.';
+    statusEl.textContent = str('settings.saved');
     setTimeout(() => { statusEl.textContent = ''; }, 2500);
   });
   document.getElementById('cancel').addEventListener('click', () => window.owlSettings.close());

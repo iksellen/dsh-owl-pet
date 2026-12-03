@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-owl",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Полярная сова — питомец DeepSeek Harness: приносит уведомления поверх всех окон",
   "type": "module",
   "license": "MIT",
@@ -33,6 +33,7 @@
     "cordis.patch.yml",
     "overlay",
     "locale",
+    "i18n",
     "docs/DETAIL.md",
     "icon.svg",
     "README.md",
