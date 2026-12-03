@@ -3,30 +3,29 @@
 Питомец для DeepSeek Harness: полярная сова приносит письма о том, что агенту нужно
 решение, ход закончился или сработало напоминание — поверх всех окон, не забирая фокус.
 
-![Сова с конвертом](assets/screens/owl.png)
-
 ## Быстрый старт
 
-> Пакет в npm может быть ещё не опубликован. Тогда начните с раздела
-> [«Установка без npm»](#установка-без-npm): ZIP из
-> [Releases](https://github.com/iksellen/dsh-owl-pet/releases) ставится так же, только папкой.
+Плагин ставится из архива GitHub Releases.
 
-1. Установите пакет — в DSH откройте **Plugins → Add plugin** и введите `dsh-pet-owl`
-   (или в консоли: `plugin_manager` → `install_bundle` с `dsh-pet-owl`).
-2. Поставьте Electron, без него окна не будет:
+1. Скачайте `dsh-pet-owl-<версия>.zip` со страницы
+   [Releases](https://github.com/iksellen/dsh-owl-pet/releases) и распакуйте в постоянную
+   папку — не во временную: DSH ссылается на неё.
+2. В DSH откройте **Plugins → Add plugin** и выберите эту папку, затем включите бандл.
+   Питомец ставится **в профиль**: сессии профиля `web` не увидят бандл, установленный
+   в `desktop`; профиль сессии виден как `$env:DSH_PROFILE`.
+3. Поставьте Electron, без него окна не будет:
 
    ```powershell
-   # профиль, в который ставили: desktop или web
-   $owl = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules\dsh-pet-owl'
-   powershell -ExecutionPolicy Bypass -File (Join-Path $owl 'setup-electron.ps1')
+   cd <папка, куда распаковали архив>
+   powershell -ExecutionPolicy Bypass -File .\setup-electron.ps1
    ```
 
-   Точный путь сова покажет сама: если Electron не найден, при старте DSH появится окно
-   с готовой командой.
-3. Перезапустите DSH (или выключите и включите плагин в Plugins). В правом нижнем углу
+   Скрипт скачает Electron 43.3.0, сверит SHA-256 и распакует в `%USERPROFILE%\.dsh\electron`.
+   Если Electron не найден, при старте DSH сова покажет готовую команду сама.
+4. Перезапустите DSH (или выключите и включите плагин в Plugins). В правом нижнем углу
    появится сова.
 
-Проверить, что всё живо: `powershell -File owl.ps1 status` из папки пакета, либо
+Проверить, что всё живо: `powershell -File owl.ps1 status` из распакованной папки, либо
 `owl.ps1 notify -Kind alarm -Title "Подъём" -Body "Проверка"`.
 
 ## Что показывает
@@ -42,7 +41,9 @@
 `job/settled` не показывается: это каждый шаг инструмента, а не конец работы, поэтому одно
 письмо — один завершённый ход агента.
 
-![Письмо](assets/screens/letter.png)
+| ![решение](assets/screens/letter-approval.png) | ![готово](assets/screens/letter-job.png) | ![ошибка](assets/screens/letter-job-error.png) | ![напоминание](assets/screens/letter-schedule.png) | ![будильник](assets/screens/letter-alarm.png) |
+|:---:|:---:|:---:|:---:|:---:|
+| решение | готово | ошибка | напоминание | будильник |
 
 Конверт окрашен по типу: золотой — решение, зелёный — готово, красный — ошибка или будильник,
 синий — напоминание. На печати конверта есть значок (вопрос, галочка, восклицание, часы,
@@ -65,20 +66,10 @@
 
 ## Требования
 
-- Windows 10/11. Плагин использует PowerShell и `electron.exe`; на macOS и Linux он
-  установится, но окна не будет.
+- Windows 10/11. Плагин использует PowerShell и `electron.exe`; на macOS и Linux окна не будет.
 - DSH Desktop с Node-хостом (проверено на 0.2.2-rc.2).
 - Electron 43.3.0 — ставится скриптом `setup-electron.ps1`. Уже установленный Electron
   можно указать в `electronPath` или переменной `OWL_ELECTRON`.
-
-## Установка без npm
-
-Скачайте `dsh-pet-owl-<версия>.zip` из GitHub Releases, распакуйте в постоянную папку (не во
-временную — DSH ссылается на неё) и добавьте её через **Plugins → Add plugin → папка**.
-Дальше — `setup-electron.ps1` из этой папки и перезапуск DSH.
-
-Питомец ставится **в профиль**: сессии профиля `web` не увидят бандл, установленный
-в `desktop`. Профиль сессии виден в её PowerShell как `$env:DSH_PROFILE`.
 
 ## Настройки
 
@@ -217,7 +208,7 @@ powershell -ExecutionPolicy Bypass -File $owl reset
 ```powershell
 powershell -ExecutionPolicy Bypass -File check.ps1            # синтаксис, JSON, BOM, состав пакета
 node tests/host-notifications.js                              # контракт уведомлений без Electron
-node tests/package-files.js                                   # что уедет в npm-пакет
+node tests/package-files.js                                   # состав пакета
 powershell -ExecutionPolicy Bypass -File check.ps1 -Zip       # dist\Сова + архив для раздачи
 powershell -ExecutionPolicy Bypass -File demo.ps1 -Only alarm # показать письмо вручную
 ```

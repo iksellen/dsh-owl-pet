@@ -24,14 +24,15 @@
 ## Установка
 
 ```
-Plugins → Add plugin → dsh-pet-owl
+GitHub Releases → dsh-pet-owl-<версия>.zip → распаковать
+DSH → Plugins → Add plugin → выбрать папку
 ```
 
 Затем один раз поставьте Electron — без него отдельного окна не будет:
 
 ```powershell
-$owl = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules\dsh-pet-owl'
-powershell -ExecutionPolicy Bypass -File (Join-Path $owl 'setup-electron.ps1')
+cd <папка, куда распаковали архив>
+powershell -ExecutionPolicy Bypass -File .\setup-electron.ps1
 ```
 
 Скрипт скачивает Electron 43.3.0 с GitHub Releases, сверяет SHA-256 и распаковывает

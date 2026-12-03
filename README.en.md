@@ -3,25 +3,26 @@
 An owl pet for DeepSeek Harness. It flies above all windows with a letter when the agent
 needs your decision, finishes a turn, or a reminder fires — and it never steals focus.
 
-![The owl with a letter](assets/screens/owl.png)
-
 ## Quick start
 
-> The npm package may not be published yet. If `dsh-pet-owl` is not found, download the ZIP
-> from [Releases](https://github.com/iksellen/dsh-owl-pet/releases), unpack it and use
-> **Plugins → Add plugin → folder**.
+The plugin is installed from the GitHub Release archive.
 
-1. Install the bundle: in DSH open **Plugins → Add plugin** and enter `dsh-pet-owl`
-   (or call `plugin_manager` → `install_bundle` with `dsh-pet-owl`).
-2. Install Electron — the host plugin runs inside Node and cannot create a window:
+1. Download `dsh-pet-owl-<version>.zip` from
+   [Releases](https://github.com/iksellen/dsh-owl-pet/releases) and unpack it into a permanent
+   folder — DSH keeps a link to it.
+2. In DSH open **Plugins → Add plugin**, choose that folder and enable the bundle.
+   The pet is installed **per profile**: sessions of the `web` profile do not see a bundle
+   installed into `desktop`; the profile is visible as `$env:DSH_PROFILE`.
+3. Install Electron — the host plugin runs inside Node and cannot create a window:
 
    ```powershell
-   $owl = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules\dsh-pet-owl'
-   powershell -ExecutionPolicy Bypass -File (Join-Path $owl 'setup-electron.ps1')
+   cd <the folder you unpacked>
+   powershell -ExecutionPolicy Bypass -File .\setup-electron.ps1
    ```
 
-   The owl prints this exact command in a dialog if Electron is missing.
-3. Restart DSH (or toggle the bundle in Plugins). The owl appears in the bottom-right corner.
+   The script downloads Electron 43.3.0, verifies SHA-256 and unpacks it into
+   `%USERPROFILE%\.dsh\electron`. If Electron is missing, the owl shows this command itself.
+4. Restart DSH (or toggle the bundle in Plugins). The owl appears in the bottom-right corner.
 
 ## What it shows
 
@@ -35,6 +36,14 @@ needs your decision, finishes a turn, or a reminder fires — and it never steal
 
 `job/settled` is deliberately ignored: it fires for every tool step, while the letter is
 one per agent turn.
+
+| ![decision](assets/screens/letter-approval.png) | ![done](assets/screens/letter-job.png) | ![error](assets/screens/letter-job-error.png) | ![reminder](assets/screens/letter-schedule.png) | ![alarm](assets/screens/letter-alarm.png) |
+|:---:|:---:|:---:|:---:|:---:|
+| decision | done | error | reminder | alarm |
+
+The envelope colour and its stamp icon carry the status: gold question — a decision is needed,
+green check — done, red exclamation — failed, blue clock — a reminder, red bell — an alarm.
+Status never relies on colour alone.
 
 ## Requirements
 
@@ -99,7 +108,7 @@ and rotates at 1 MB.
 ```powershell
 powershell -ExecutionPolicy Bypass -File check.ps1      # syntax, JSON, BOM, package contents
 node tests/host-notifications.js                        # notification contract, no Electron
-node tests/package-files.js                             # npm pack contents
+node tests/package-files.js                             # package contents
 powershell -ExecutionPolicy Bypass -File check.ps1 -Zip # dist + release archive
 ```
 
