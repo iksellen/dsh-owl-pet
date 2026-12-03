@@ -7,6 +7,10 @@
 
 ## Быстрый старт
 
+> Пакет в npm может быть ещё не опубликован. Тогда начните с раздела
+> [«Установка без npm»](#установка-без-npm): ZIP из
+> [Releases](https://github.com/iksellen/dsh-owl-pet/releases) ставится так же, только папкой.
+
 1. Установите пакет — в DSH откройте **Plugins → Add plugin** и введите `dsh-pet-owl`
    (или в консоли: `plugin_manager` → `install_bundle` с `dsh-pet-owl`).
 2. Поставьте Electron, без него окна не будет:

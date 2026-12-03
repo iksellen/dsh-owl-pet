@@ -7,6 +7,10 @@ needs your decision, finishes a turn, or a reminder fires — and it never steal
 
 ## Quick start
 
+> The npm package may not be published yet. If `dsh-pet-owl` is not found, download the ZIP
+> from [Releases](https://github.com/iksellen/dsh-owl-pet/releases), unpack it and use
+> **Plugins → Add plugin → folder**.
+
 1. Install the bundle: in DSH open **Plugins → Add plugin** and enter `dsh-pet-owl`
    (or call `plugin_manager` → `install_bundle` with `dsh-pet-owl`).
 2. Install Electron — the host plugin runs inside Node and cannot create a window:
